@@ -1,0 +1,29 @@
+const express = require("express");
+const cors = require("cors");
+const authMiddleware = require("./middleware/auth");
+const profileRoutes = require("./routes/profile.routes");
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+
+
+
+app.get("/", (req, res) => {
+  res.send("Smart Student Predictor API running");
+});
+
+app.use("/api/profile", profileRoutes);
+
+
+app.get("/api/protected", authMiddleware, (req, res) => {
+  res.json({
+    message: "You are authenticated",
+    clerkUserId: req.clerkUserId,
+  });
+});
+
+
+
+module.exports = app;
