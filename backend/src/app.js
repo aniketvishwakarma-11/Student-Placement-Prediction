@@ -15,6 +15,8 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/profile", profileRoutes);
+app.use("/api/predict", require("./routes/predict.routes"));
+app.use("/api/bi", require("./routes/bi.routes"));
 
 
 app.get("/api/protected", authMiddleware, (req, res) => {
