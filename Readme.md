@@ -77,7 +77,7 @@ This project combines:
 
 ## 📁 Project Structure
 
-'''
+```
 Student-Placement-Prediction/
 │
 ├── backend/                     # Backend APIs & database logic
@@ -110,7 +110,7 @@ Student-Placement-Prediction/
 ├── .gitignore
 └── README.md
 
-'''
+```
 
 ---
 
