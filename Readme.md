@@ -80,34 +80,36 @@ This project combines:
 '''
 Student-Placement-Prediction/
 │
-├── backend/ # Backend APIs & database logic
-│ ├── controllers/
-│ ├── models/
-│ ├── routes/
-│ ├── middleware/
-│ ├── config/
-│ └── server.js
+├── backend/                     # Backend APIs & database logic
+│   ├── controllers/
+│   ├── models/
+│   ├── routes/
+│   ├── middleware/
+│   ├── config/
+│   └── server.js
 │
-├── frontend/ # Next.js frontend application
-│ ├── app/
-│ │ ├── student/
-│ │ │ ├── dashboard/
-│ │ │ ├── predict/
-│ │ │ └── result/
-│ ├── components/
-│ ├── lib/
-│ ├── redux/
-│ ├── public/
-│ └── package.json
+├── frontend/                    # Next.js frontend application
+│   ├── app/
+│   │   └── student/
+│   │       ├── dashboard/
+│   │       ├── predict/
+│   │       └── result/
+│   ├── components/
+│   ├── lib/
+│   ├── redux/
+│   ├── public/
+│   ├── package.json
+│   └── README.md
 │
-├── ml/ # Machine Learning model
-│ ├── training/
-│ ├── model.pkl
-│ └── predict.py
+├── ml/                          # Machine Learning model
+│   ├── training/
+│   ├── model.pkl
+│   └── predict.py
 │
-├── .env.example # Environment variables example
+├── .env.example                 # Environment variables example
 ├── .gitignore
 └── README.md
+
 '''
 
 ---
