@@ -31,7 +31,7 @@ export default function PredictionHistoryChart({
           data={data}
           margin={{ top: 20, right: 30, left: 20, bottom: 50 }}
         >
-          <CartesianGrid strokeDasharray="3 3" offset={30} />
+          <CartesianGrid strokeDasharray="3 3" />
 
           {/* ✅ X AXIS — UNIQUE INDEX */}
           <XAxis
