@@ -8,7 +8,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50">
       {/* ================= NAVBAR ================= */}
-      <header className="bg-white shadow-sm">
+      <header className="fixed top-0 left-0 w-full bg-white shadow-sm mb-5">
         <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
           <h1 className="text-xl font-bold text-indigo-600">
             Student Placement Prediction
@@ -32,7 +32,7 @@ export default function HomePage() {
       </header>
 
       {/* ================= HERO SECTION ================= */}
-      <section className="max-w-7xl mx-auto px-6 py-20 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+      <section className=" mt-5 max-w-7xl mx-auto px-6 py-20 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
         <div>
           <h2 className="text-4xl font-bold text-slate-800 leading-tight mb-6">
             Predict Your Placement <br />
@@ -122,22 +122,86 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ================= TECH STACK ================= */}
+      {/* ================= ABOUT DEVELOPER ================= */}
       <section className="py-20 bg-slate-50">
-        <div className="max-w-7xl mx-auto px-6">
+        <div className="max-w-5xl mx-auto px-6">
           <h2 className="text-3xl font-bold text-center mb-12 text-slate-800">
-            Technology Stack
+            About the Developer
           </h2>
 
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-6 text-center">
-            <div className="bg-white p-4 rounded-lg shadow-sm">Next.js</div>
-            <div className="bg-white p-4 rounded-lg shadow-sm">Node.js</div>
-            <div className="bg-white p-4 rounded-lg shadow-sm">MongoDB</div>
-            <div className="bg-white p-4 rounded-lg shadow-sm">Python (ML)</div>
-            <div className="bg-white p-4 rounded-lg shadow-sm">Clerk Auth</div>
+          <div className="bg-white rounded-2xl shadow-lg p-10">
+            <h3 className="text-2xl font-semibold text-indigo-600 mb-4">
+              Hi, I'm Aniket 👋
+            </h3>
+
+            <p className="text-slate-600 text-lg leading-relaxed mb-6">
+              I am a passionate <b>Computer Science student</b> with a strong interest
+              in <b>problem solving, data structures, full-stack development</b>, and
+              <b> machine learning</b>. This project was built as part of my learning
+              journey to combine real-world web development with intelligent
+              data-driven decision making.
+            </p>
+
+            {/* SKILLS */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+              <div className="border rounded-xl p-5 hover:shadow-md transition">
+                <h4 className="font-semibold text-indigo-600 mb-2">
+                  💻 Development Skills
+                </h4>
+                <p className="text-slate-600 text-sm">
+                  MERN Stack, Next.js, REST APIs, Authentication, Database Design
+                </p>
+              </div>
+
+              <div className="border rounded-xl p-5 hover:shadow-md transition">
+                <h4 className="font-semibold text-indigo-600 mb-2">
+                  🧠 Problem Solving
+                </h4>
+                <p className="text-slate-600 text-sm">
+                  Data Structures & Algorithms, Logical Thinking, Competitive Coding
+                </p>
+              </div>
+
+              <div className="border rounded-xl p-5 hover:shadow-md transition">
+                <h4 className="font-semibold text-indigo-600 mb-2">
+                  🤖 Machine Learning
+                </h4>
+                <p className="text-slate-600 text-sm">
+                  Model Training, Feature Engineering, Prediction Systems, Python
+                </p>
+              </div>
+            </div>
+
+            {/* SOCIAL LINKS */}
+            <div className="flex flex-col sm:flex-row gap-4 mt-10">
+              <a
+                href="https://github.com/aniketvishwakarma-11"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-slate-300 px-6 py-3 rounded-lg text-slate-700 font-medium hover:bg-slate-100 transition text-center"
+              >
+                🔗 GitHub
+              </a>
+
+              <a
+                href="https://www.linkedin.com/in/aniket-vishwakarma-bb1b922b5"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-indigo-600 px-6 py-3 rounded-lg text-indigo-600 font-medium hover:bg-indigo-50 transition text-center"
+              >
+                💼 LinkedIn
+              </a>
+            </div>
+
+            <p className="text-slate-500 text-sm mt-8">
+              This project reflects my ability to design, build, and integrate a
+              complete system — from user interface to backend logic and machine
+              learning prediction.
+            </p>
           </div>
         </div>
       </section>
+
 
       {/* ================= CTA ================= */}
       <section className="bg-indigo-600 py-16">
