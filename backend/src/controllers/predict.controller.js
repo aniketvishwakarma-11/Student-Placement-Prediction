@@ -1,6 +1,8 @@
 const axios = require("axios");
 const Prediction = require("../models/Prediction");
 const User = require("../models/User");
+require("dotenv").config();
+
 
 exports.predictPlacement = async (req, res) => {
     try {
@@ -34,7 +36,7 @@ exports.predictPlacement = async (req, res) => {
 
         // 3️⃣ Call ML service
         const mlResponse = await axios.post(
-            "http://localhost:8000/predict",
+            `${process.env.ML_SERVICE_URL}/predict`,
             mlPayload
         );
 
