@@ -1,0 +1,19 @@
+import "./globals.css";
+import { ClerkProvider } from "@clerk/nextjs";
+import Providers from "./providers";
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <ClerkProvider>
+      <html lang="en">
+        <body className="bg-slate-50 text-slate-900">
+          <Providers>{children}</Providers>
+        </body>
+      </html>
+    </ClerkProvider>
+  );
+}
