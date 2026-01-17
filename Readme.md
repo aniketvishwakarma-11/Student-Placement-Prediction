@@ -77,6 +77,7 @@ This project combines:
 
 ## 📁 Project Structure
 
+'''
 Student-Placement-Prediction/
 │
 ├── backend/ # Backend APIs & database logic
@@ -107,7 +108,7 @@ Student-Placement-Prediction/
 ├── .env.example # Environment variables example
 ├── .gitignore
 └── README.md
-
+'''
 
 ---
 
