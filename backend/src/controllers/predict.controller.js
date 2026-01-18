@@ -68,9 +68,11 @@ exports.predictPlacement = async (req, res) => {
 
         res.json(prediction);
     } catch (error) {
-        console.error("PREDICTION ERROR:", error.message);
+        console.error("PREDICTION ERROR:");
+        console.error(error.response?.data || error);
         res.status(500).json({ message: "Prediction failed" });
     }
+
 };
 
 
