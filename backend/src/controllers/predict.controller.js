@@ -32,13 +32,18 @@ exports.predictPlacement = async (req, res) => {
             MockInterviewScore: req.body.mockInterviewScore,
         };
 
+        try {
+            // 3️⃣ Call ML service
+            const mlResponse = await axios.post(
+                `${process.env.ML_SERVICE_URL}/predict`,
+                mlPayload,
+                { timeout: 30000 }
+            );
+        }catch(err){
+            console.log("ML sleeping, retrying ..")
+        }
 
-
-        // 3️⃣ Call ML service
-        const mlResponse = await axios.post(
-            `${process.env.ML_SERVICE_URL}/predict`,
-            mlPayload
-        );
+        
 
         const { probability, result } = mlResponse.data;
 
