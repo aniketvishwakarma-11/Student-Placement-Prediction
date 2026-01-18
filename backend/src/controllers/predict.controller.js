@@ -39,39 +39,40 @@ exports.predictPlacement = async (req, res) => {
                 mlPayload,
                 { timeout: 30000 }
             );
-        }catch(err){
+
+            const { probability, result } = mlResponse.data;
+
+            // 4️⃣ Store prediction
+            const prediction = await Prediction.create({
+                clerkUserId: req.clerkUserId,
+
+                // INPUT SNAPSHOT
+                cgpa: req.body.cgpa,
+                attendance: req.body.attendance,
+                internships: req.body.internships,
+                historyOfBacklogs: req.body.historyOfBacklogs,
+                aptitudeScore: req.body.aptitudeScore,
+                machineTestScore: req.body.machineTestScore,
+                mockInterviewScore: req.body.mockInterviewScore,
+
+                // from user profile (recommended)
+                stream: user.stream,
+                gender: user.gender,
+                hostel: user.hostel,
+
+                // OUTPUT
+                probability,
+                result,
+            });
+
+
+            res.json(prediction);
+        } catch (err) {
             console.log("ML sleeping, retrying ..")
         }
 
-        
-
-        const { probability, result } = mlResponse.data;
-
-        // 4️⃣ Store prediction
-        const prediction = await Prediction.create({
-            clerkUserId: req.clerkUserId,
-
-            // INPUT SNAPSHOT
-            cgpa: req.body.cgpa,
-            attendance: req.body.attendance,
-            internships: req.body.internships,
-            historyOfBacklogs: req.body.historyOfBacklogs,
-            aptitudeScore: req.body.aptitudeScore,
-            machineTestScore: req.body.machineTestScore,
-            mockInterviewScore: req.body.mockInterviewScore,
-
-            // from user profile (recommended)
-            stream: user.stream,
-            gender: user.gender,
-            hostel: user.hostel,
-
-            // OUTPUT
-            probability,
-            result,
-        });
 
 
-        res.json(prediction);
     } catch (error) {
         console.error("PREDICTION ERROR:");
         console.error(error.response?.data || error);
