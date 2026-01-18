@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useClerk } from "@clerk/nextjs";
 import api from "@/lib/axios";
 import PredictionHistoryChart from "@/components/PredictionHistoryChart";
 
@@ -16,6 +16,7 @@ type Prediction = {
 export default function StudentDashboard() {
   const router = useRouter();
   const { isLoaded, userId, getToken } = useAuth();
+  const { signOut } = useClerk();
 
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,7 +81,7 @@ export default function StudentDashboard() {
   }, [isLoaded, userId, getToken, router]);
 
   /* ============================
-     LOADING STATE (FIX)
+     LOADING STATE
   ============================ */
   if (loading) {
     return (
@@ -91,15 +92,25 @@ export default function StudentDashboard() {
   }
 
   /* ============================
-     EMPTY STATE (AFTER LOAD)
+     EMPTY STATE
   ============================ */
   if (predictions.length === 0) {
     return (
       <div className="min-h-screen bg-slate-50 p-8">
         <div className="max-w-6xl mx-auto">
-          <h1 className="text-2xl font-semibold mb-6">
-            Student Dashboard
-          </h1>
+
+          <div className="flex justify-between items-center mb-8">
+            <h1 className="text-2xl font-semibold">
+              Student Dashboard
+            </h1>
+
+            <button
+              onClick={() => signOut(() => router.push("/sign-in"))}
+              className="border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-100 transition"
+            >
+              Logout
+            </button>
+          </div>
 
           <div className="bg-white rounded-xl shadow p-10 text-center">
             <p className="text-slate-500 mb-4">
@@ -113,13 +124,14 @@ export default function StudentDashboard() {
               Create First Prediction
             </button>
           </div>
+
         </div>
       </div>
     );
   }
 
   /* ============================
-     CHART DATA (SAFE)
+     CHART DATA
   ============================ */
   const chartData = predictions.map((p, index) => {
     const d = new Date(p.createdAt);
@@ -144,14 +156,25 @@ export default function StudentDashboard() {
 
         {/* HEADER */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-2xl font-semibold">Student Dashboard</h1>
+          <h1 className="text-2xl font-semibold">
+            Student Dashboard
+          </h1>
 
-          <button
-            onClick={() => router.push("/student/predict")}
-            className="bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700 transition"
-          >
-            New Prediction
-          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={() => router.push("/student/predict")}
+              className="bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700 transition"
+            >
+              New Prediction
+            </button>
+
+            <button
+              onClick={() => signOut(() => router.push("/sign-in"))}
+              className="border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-100 transition"
+            >
+              Logout
+            </button>
+          </div>
         </div>
 
         {/* CHART */}

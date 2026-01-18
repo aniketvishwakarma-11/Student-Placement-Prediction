@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
+import { useAuth, useClerk } from "@clerk/nextjs";
 import api from "@/lib/axios";
 
 import {
@@ -17,8 +17,9 @@ import {
 } from "recharts";
 
 export default function TPODashboard() {
-  const { isLoaded, userId, getToken } = useAuth();
   const router = useRouter();
+  const { isLoaded, userId, getToken } = useAuth();
+  const { signOut } = useClerk();
 
   const [overview, setOverview] = useState<any>(null);
   const [streamData, setStreamData] = useState<any[]>([]);
@@ -30,7 +31,6 @@ export default function TPODashboard() {
   useEffect(() => {
     if (!isLoaded) return;
 
-    // 🔒 Not logged in
     if (!userId) {
       router.replace("/sign-in");
       return;
@@ -41,7 +41,7 @@ export default function TPODashboard() {
         const token = await getToken({ template: "backend" });
 
         /* ============================
-           1️⃣ CHECK USER ROLE FIRST
+           1️⃣ CHECK ROLE
         ============================ */
         const profileRes = await api.get("/profile", {
           headers: {
@@ -57,7 +57,7 @@ export default function TPODashboard() {
         setRole("tpo");
 
         /* ============================
-           2️⃣ LOAD BI DASHBOARD DATA
+           2️⃣ LOAD BI DATA
         ============================ */
         const [o, s, t, d] = await Promise.all([
           api.get("/bi/overview", {
@@ -94,7 +94,7 @@ export default function TPODashboard() {
   ============================ */
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-lg">
+      <div className="min-h-screen flex items-center justify-center text-slate-600">
         Loading TPO analytics...
       </div>
     );
@@ -113,18 +113,30 @@ export default function TPODashboard() {
       <div className="max-w-7xl mx-auto space-y-10">
 
         {/* HEADER */}
-        <h1 className="text-2xl font-semibold">
-          TPO Analytics Dashboard
-        </h1>
+        <div className="flex justify-between items-center">
+          <h1 className="text-2xl font-semibold">
+            TPO Analytics Dashboard
+          </h1>
 
-        {/* OVERVIEW CARDS */}
+          <button
+            onClick={() => signOut(() => router.push("/sign-in"))}
+            className="bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700 transition"
+          >
+            Logout
+          </button>
+        </div>
+
+        {/* OVERVIEW */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Card title="Total Predictions" value={overview.totalPredictions} />
           <Card title="Placed Students" value={overview.placed} />
-          <Card title="Placement Rate" value={`${overview.placementRate}%`} />
+          <Card
+            title="Placement Rate"
+            value={`${overview.placementRate}%`}
+          />
         </div>
 
-        {/* STREAM-WISE PLACEMENTS */}
+        {/* STREAM-WISE */}
         <Section title="Stream-wise Placements">
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={streamData}>
@@ -153,7 +165,7 @@ export default function TPODashboard() {
           </ResponsiveContainer>
         </Section>
 
-        {/* PROBABILITY DISTRIBUTION */}
+        {/* DISTRIBUTION */}
         <Section title="Prediction Confidence Distribution">
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={distribution}>
