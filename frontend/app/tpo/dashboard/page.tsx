@@ -21,58 +21,101 @@ export default function TPODashboard() {
   const router = useRouter();
 
   const [overview, setOverview] = useState<any>(null);
-  const [streamData, setStreamData] = useState([]);
-  const [timeline, setTimeline] = useState([]);
-  const [distribution, setDistribution] = useState([]);
+  const [streamData, setStreamData] = useState<any[]>([]);
+  const [timeline, setTimeline] = useState<any[]>([]);
+  const [distribution, setDistribution] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [role, setRole] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoaded) return;
 
+    // 🔒 Not logged in
     if (!userId) {
       router.replace("/sign-in");
       return;
     }
 
-    const loadData = async () => {
+    const loadDashboard = async () => {
       try {
         const token = await getToken({ template: "backend" });
 
+        /* ============================
+           1️⃣ CHECK USER ROLE FIRST
+        ============================ */
+        const profileRes = await api.get("/profile", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (profileRes.data.role !== "tpo") {
+          router.replace("/unauthorized");
+          return;
+        }
+
+        setRole("tpo");
+
+        /* ============================
+           2️⃣ LOAD BI DASHBOARD DATA
+        ============================ */
         const [o, s, t, d] = await Promise.all([
-          api.get("/bi/overview", { headers: { Authorization: `Bearer ${token}` } }),
-          api.get("/bi/stream-wise", { headers: { Authorization: `Bearer ${token}` } }),
-          api.get("/bi/timeline", { headers: { Authorization: `Bearer ${token}` } }),
-          api.get("/bi/probability-distribution", { headers: { Authorization: `Bearer ${token}` } }),
+          api.get("/bi/overview", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          api.get("/bi/stream-wise", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          api.get("/bi/timeline", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          api.get("/bi/probability-distribution", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
         ]);
 
         setOverview(o.data);
         setStreamData(s.data);
         setTimeline(t.data);
         setDistribution(d.data);
-      } catch {
+      } catch (error) {
+        console.error("TPO DASHBOARD ERROR:", error);
         router.replace("/unauthorized");
       } finally {
         setLoading(false);
       }
     };
 
-    loadData();
+    loadDashboard();
   }, [isLoaded, userId, getToken, router]);
 
+  /* ============================
+     LOADING STATE
+  ============================ */
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        Loading analytics...
+      <div className="min-h-screen flex items-center justify-center text-lg">
+        Loading TPO analytics...
       </div>
     );
   }
 
+  /* ============================
+     EXTRA SAFETY
+  ============================ */
+  if (role !== "tpo") return null;
+
+  /* ============================
+     DASHBOARD UI
+  ============================ */
   return (
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-7xl mx-auto space-y-10">
 
         {/* HEADER */}
-        <h1 className="text-2xl font-semibold">TPO Analytics Dashboard</h1>
+        <h1 className="text-2xl font-semibold">
+          TPO Analytics Dashboard
+        </h1>
 
         {/* OVERVIEW CARDS */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -81,7 +124,7 @@ export default function TPODashboard() {
           <Card title="Placement Rate" value={`${overview.placementRate}%`} />
         </div>
 
-        {/* STREAM WISE */}
+        {/* STREAM-WISE PLACEMENTS */}
         <Section title="Stream-wise Placements">
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={streamData}>
@@ -100,7 +143,12 @@ export default function TPODashboard() {
               <XAxis dataKey="date" />
               <YAxis />
               <Tooltip />
-              <Line type="monotone" dataKey="placed" stroke="#16a34a" />
+              <Line
+                type="monotone"
+                dataKey="placed"
+                stroke="#16a34a"
+                strokeWidth={2}
+              />
             </LineChart>
           </ResponsiveContainer>
         </Section>
@@ -122,7 +170,9 @@ export default function TPODashboard() {
   );
 }
 
-/* ---------------- COMPONENTS ---------------- */
+/* ============================
+   REUSABLE COMPONENTS
+============================ */
 
 function Card({ title, value }: { title: string; value: any }) {
   return (
