@@ -39,12 +39,16 @@ export default function HomePage() {
             <span className="text-indigo-600">Before It Happens</span>
           </h2>
 
-          <p className="text-slate-600 text-lg mb-8">
+          {/* <p className="text-slate-600 text-lg mb-8">
             A smart web platform that uses <b>Machine Learning</b> to analyze
             student performance and predict placement probability based on
             academic scores, aptitude, coding skills, and interview readiness.
+          </p> */}
+          <p className="text-slate-600 text-lg mb-8">
+            This <b>placement prediction vppoce</b> system is designed
+            specifically for VPPOCE students to evaluate their placement readiness
+            using machine learning models.
           </p>
-
           <div className="flex flex-col sm:flex-row gap-4">
             <button
               onClick={() => router.push("/sign-up")}

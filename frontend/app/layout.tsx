@@ -2,6 +2,27 @@ import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import Providers from "./providers";
 
+
+export const metadata = {
+  title: "Placement Prediction VPPOCE | Student Placement Prediction System",
+  description:
+    "Placement Prediction VPPOCE system built using Machine Learning. Predict placement probability, view trends, improvement recommendations, and interactive analytics dashboard.",
+  keywords: [
+    "placement prediction vppoce",
+    "student placement prediction system",
+    "VPPOCE placement predictor",
+    "engineering placement ML project",
+    "student placement analytics dashboard"
+  ],
+  authors: [{ name: "Aniket Vishwakarma" }],
+  openGraph: {
+    title: "Placement Prediction VPPOCE",
+    description:
+      "ML-based Student Placement Prediction System with dashboard, analytics, and personalized recommendations.",
+    type: "website",
+  },
+};
+
 export default function RootLayout({
   children,
 }: {
