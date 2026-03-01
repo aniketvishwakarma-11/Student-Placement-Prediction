@@ -1,6 +1,8 @@
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import Providers from "./providers";
+import Script from "next/script";
+
 
 
 export const metadata = {
@@ -35,6 +37,19 @@ export default function RootLayout({
       <html lang="en">
         <body className="bg-slate-50 text-slate-900">
           <Providers>{children}</Providers>
+          {/* Google Analytics */}
+          <Script
+            src="https://www.googletagmanager.com/gtag/js?id=G-41CY5EQ686"
+            strategy="afterInteractive"
+          />
+          <Script id="google-analytics" strategy="afterInteractive">
+            {`
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-41CY5EQ686');
+  `}
+          </Script>
         </body>
       </html>
     </ClerkProvider>
