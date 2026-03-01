@@ -23,7 +23,6 @@ export const metadata = {
   }, verification: {
     google: "uy1sq5WoTzGlX2PSa44Z4t-bUjmx2TiEWpePq4jRbaM",
   },
-
 };
 
 export default function RootLayout({
