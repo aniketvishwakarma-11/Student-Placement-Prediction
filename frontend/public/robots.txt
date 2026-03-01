@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://student-placement-prediction-d7yc98jqj.vercel.app/sitemap.xml
+Sitemap: https://student-placement-prediction-ten.vercel.app?_vercel_share=QYtPXuEbBl1wKDmb6qYGGJMR3mKykVnM/sitemap.xml

@@ -45,7 +45,7 @@ export default function HomePage() {
             academic scores, aptitude, coding skills, and interview readiness.
           </p> */}
           <p className="text-slate-600 text-lg mb-8">
-            This <b>placement prediction vppoce</b> system is designed
+            This <b>Placement Prediction Vppoce</b> system is designed
             specifically for VPPOCE students to evaluate their placement readiness
             using machine learning models.
           </p>
