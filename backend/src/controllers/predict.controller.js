@@ -40,7 +40,7 @@ exports.predictPlacement = async (req, res) => {
                 { timeout: 30000 }
             );
 
-            const { probability, result } = mlResponse.data;
+            const { probability, academic_probability, mock_probability, result } = mlResponse.data;
 
             // 4️⃣ Store prediction
             const prediction = await Prediction.create({
@@ -62,7 +62,10 @@ exports.predictPlacement = async (req, res) => {
 
                 // OUTPUT
                 probability,
+                academic_probability, 
+                mock_probability,
                 result,
+
             });
 
 
@@ -88,7 +91,7 @@ exports.getPredictions = async (req, res) => {
     try {
         const predictions = await Prediction.find({
             clerkUserId: req.clerkUserId,
-        }).sort({ createdAt: -1 });
+        }).sort({ createdAt: -1 }); 
 
         res.json(predictions);
     } catch (err) {

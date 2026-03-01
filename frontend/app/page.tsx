@@ -135,7 +135,7 @@ export default function HomePage() {
             </h3>
 
             <p className="text-slate-600 text-lg leading-relaxed mb-6">
-              I am a passionate <b>Computer Science student</b> with a strong interest
+              I am a passionate <b>Information Technology student</b> with a strong interest
               in <b>problem solving, data structures, full-stack development</b>, and
               <b> machine learning</b>. This project was built as part of my learning
               journey to combine real-world web development with intelligent

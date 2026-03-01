@@ -27,6 +27,14 @@ const predictionSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    academic_probability: {
+      type: Number,
+      required: true,
+    },
+    mock_probability: {
+      type: Number,
+      required: true,
+    },
     result: {
       type: String,
       enum: ["Placed", "Not Placed"],
