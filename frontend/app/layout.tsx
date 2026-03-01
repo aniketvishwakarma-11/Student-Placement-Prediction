@@ -20,7 +20,10 @@ export const metadata = {
     description:
       "ML-based Student Placement Prediction System with dashboard, analytics, and personalized recommendations.",
     type: "website",
+  }, verification: {
+    google: "uy1sq5WoTzGlX2PSa44Z4t-bUjmx2TiEWpePq4jRbaM",
   },
+
 };
 
 export default function RootLayout({
