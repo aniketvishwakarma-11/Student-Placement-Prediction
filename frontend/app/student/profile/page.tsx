@@ -423,7 +423,7 @@ export default function StudentProfile() {
 
         <button
           onClick={handleSubmit}
-          disabled={saving || sscError || hscError || diplomaError}
+          disabled={saving || !!sscError || !!hscError || !!diplomaError}
           className="w-full mt-8 bg-indigo-600 text-white py-3 rounded-xl font-medium hover:bg-indigo-700 transition disabled:opacity-50"
         >
           {saving ? "Saving..." : "Save & Continue"}
