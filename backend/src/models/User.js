@@ -35,6 +35,24 @@ const userSchema = new mongoose.Schema(
     hostel: {
       type: Boolean,
     },
+    // ⭐ NEW FIELDS
+
+    isDiplomaStudent: {
+      type: Boolean,
+      default: false,
+    },
+
+    sscMarks: {
+      type: Number,
+    },
+
+    hscMarks: {
+      type: Number,
+    },
+
+    diplomaMarks: {
+      type: Number,
+    },
   },
   { timestamps: true }
 );

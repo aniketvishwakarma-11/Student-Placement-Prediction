@@ -49,6 +49,7 @@ export default function RootLayout({
     gtag('js', new Date());
     gtag('config', 'G-41CY5EQ686');
   `}
+  
           </Script>
         </body>
       </html>

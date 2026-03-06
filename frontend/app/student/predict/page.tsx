@@ -6,8 +6,6 @@ import { useAuth } from "@clerk/nextjs";
 import api from "@/lib/axios";
 
 type FormState = {
-  sscPercentage: string;
-  hscPercentage: string;
   cgpa: string;
   attendance: string;
   internships: string;
@@ -23,8 +21,6 @@ const fieldConfig: Record<
   keyof FormState,
   { label: string; min: number; max: number; step: number }
 > = {
-  sscPercentage: { label: "SSC Percentage", min: 0, max: 100, step: 0.1 },
-  hscPercentage: { label: "HSC Percentage", min: 0, max: 100, step: 0.1 },
   cgpa: { label: "CGPA (0 – 10)", min: 0, max: 10, step: 0.01 },
   attendance: { label: "Attendance (%)", min: 0, max: 100, step: 0.1 },
   internships: { label: "Internships", min: 0, max: 10, step: 1 },
@@ -42,8 +38,6 @@ export default function PredictPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState<FormState>({
-    sscPercentage: "",
-    hscPercentage: "",
     cgpa: "",
     attendance: "",
     internships: "",
@@ -57,10 +51,12 @@ export default function PredictPage() {
 
   useEffect(() => {
     if (!isLoaded) return;
+
     if (!userId) {
       router.replace("/sign-in");
       return;
     }
+
     setLoading(false);
   }, [isLoaded, userId, router]);
 
@@ -105,6 +101,7 @@ export default function PredictPage() {
         key as keyof FormState,
         form[key as keyof FormState]
       );
+
       if (error) {
         newErrors[key as keyof FormState] = error;
       }
@@ -117,6 +114,7 @@ export default function PredictPage() {
 
     try {
       setSubmitting(true);
+
       const token = await getToken({ template: "backend" });
 
       const payload = Object.fromEntries(
@@ -132,6 +130,7 @@ export default function PredictPage() {
       router.push(`/student/result?id=${res.data._id}`);
     } catch (err: any) {
       console.error("PREDICT ERROR:", err.response?.data || err);
+
       alert(
         err.response?.data?.message ||
           "Prediction failed. Please check inputs."
@@ -161,29 +160,43 @@ export default function PredictPage() {
             const field = name as keyof FormState;
             const hasError = !!errors[field];
 
+            const showTestHeader = name === "aptitudeScore";
+
             return (
-              <div key={name}>
-                <label className="block text-sm mb-1">{cfg.label}</label>
-
-                <input
-                  name={name}
-                  value={form[field]}
-                  onChange={handleChange}
-                  type="number"
-                  step={cfg.step}
-                  className={`w-full border rounded-md p-2 no-spinner focus:outline-none ${
-                    hasError
-                      ? "border-red-500 focus:ring-1 focus:ring-red-500"
-                      : "border-slate-300 focus:ring-1 focus:ring-indigo-500"
-                  }`}
-                />
-
-                {hasError && (
-                  <p className="text-xs text-red-600 mt-1">
-                    {errors[field]}
-                  </p>
+              <>
+                {showTestHeader && (
+                  <div className="md:col-span-2 mt-4 mb-1">
+                    <p className="text-sm text-slate-600 font-medium">
+                      Enter your best score in the following test fields
+                    </p>
+                  </div>
                 )}
-              </div>
+
+                <div key={name}>
+                  <label className="block text-sm mb-1">
+                    {cfg.label}
+                  </label>
+
+                  <input
+                    name={name}
+                    value={form[field]}
+                    onChange={handleChange}
+                    type="number"
+                    step={cfg.step}
+                    className={`w-full border rounded-md p-2 no-spinner focus:outline-none ${
+                      hasError
+                        ? "border-red-500 focus:ring-1 focus:ring-red-500"
+                        : "border-slate-300 focus:ring-1 focus:ring-indigo-500"
+                    }`}
+                  />
+
+                  {hasError && (
+                    <p className="text-xs text-red-600 mt-1">
+                      {errors[field]}
+                    </p>
+                  )}
+                </div>
+              </>
             );
           })}
         </div>
@@ -204,6 +217,7 @@ export default function PredictPage() {
           -webkit-appearance: none;
           margin: 0;
         }
+
         .no-spinner {
           -moz-appearance: textfield;
         }
