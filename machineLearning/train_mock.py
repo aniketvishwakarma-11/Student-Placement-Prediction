@@ -49,9 +49,9 @@ mock_df["Interview Marks"] = mock_df["Interview Marks"].fillna(
 # 5. Create Better Placement Label
 # -------------------------
 score = (
-    0.3 * mock_df["Aptitude Marks"] +
-    0.3 * mock_df["Machine Test Marks"] +
-    0.4 * mock_df["Interview Marks"]
+    0.35 * mock_df["Aptitude Marks"] +
+    0.35 * mock_df["Machine Test Marks"] +
+    0.3 * mock_df["Interview Marks"]
 )
 
 threshold = score.quantile(0.65)
