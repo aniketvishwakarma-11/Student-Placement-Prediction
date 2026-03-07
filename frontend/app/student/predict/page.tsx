@@ -25,8 +25,8 @@ const fieldConfig: Record<
   attendance: { label: "Attendance (%)", min: 0, max: 100, step: 0.1 },
   internships: { label: "Internships", min: 0, max: 10, step: 1 },
   historyOfBacklogs: { label: "History of Backlogs", min: 0, max: 20, step: 1 },
-  aptitudeScore: { label: "Aptitude Score", min: 0, max: 100, step: 1 },
-  machineTestScore: { label: "Machine Test Score", min: 0, max: 100, step: 1 },
+  aptitudeScore: { label: "Aptitude Score (0 – 30)", min: 0, max: 30, step: 1 },
+  machineTestScore: { label: "Machine Test Score (0 – 30)", min: 0, max: 30, step: 1 },
   mockInterviewScore: { label: "Mock Interview Score", min: 0, max: 100, step: 1 },
 };
 
@@ -224,6 +224,8 @@ export default function PredictPage() {
                     onChange={handleChange}
                     type="number"
                     step={cfg.step}
+                    min={cfg.min}
+                    max={cfg.max}
                     className={`w-full border rounded-md p-2 no-spinner focus:outline-none ${hasError
                       ? "border-red-500 focus:ring-1 focus:ring-red-500"
                       : "border-slate-300 focus:ring-1 focus:ring-indigo-500"

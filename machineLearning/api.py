@@ -3,6 +3,93 @@ from pydantic import BaseModel
 import joblib
 import pandas as pd
 from fastapi.middleware.cors import CORSMiddleware
+meta_model = joblib.load("models/meta_model.pkl")
+
+# -------------------------
+# App Initialization
+# -------------------------
+app = FastAPI(
+    title="Student Placement Prediction API",
+    description="Hybrid Academic + Mock Ensemble Model",
+    version="2.0.0"
+)
+
+# -------------------------
+# CORS
+# -------------------------
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# -------------------------
+# Load Models
+# -------------------------
+academic_model = joblib.load("models/academic_model.pkl")
+mock_model = joblib.load("models/mock_model.pkl")
+
+print("Models loaded successfully.")
+
+
+# -------------------------
+# Input Schema (FULL)
+# -------------------------
+class StudentInput(BaseModel):
+    Age: int
+    Gender: str
+    Stream: str
+    SSC_Percentage: float
+    HSC_Percentage: float
+    CGPA: float
+    Attendance: float
+    Internships: int
+    HistoryOfBacklogs: int
+    AptitudeScore: float
+    MachineTestScore: float
+    MockInterviewScore: float
+    Hostel: int
+
+
+# -------------------------
+# Academic-only schema
+# -------------------------
+class AcademicOnlyInput(BaseModel):
+    Age: int
+    Gender: str
+    Stream: str
+    SSC_Percentage: float
+    HSC_Percentage: float
+    CGPA: float
+    Attendance: float
+    Internships: int
+    HistoryOfBacklogs: int
+    Hostel: int
+
+
+# -------------------------
+# Health Check
+# -------------------------
+@app.get("/")
+def health_check():
+    return {
+        "status": "Hybrid ML API running",
+        "academic_model": True,
+        "mock_model": True
+    }
+
+
+# -------------------------
+# Full Prediction
+# -------------------------
+from fastapi import FastAPI
+from pydantic import BaseModel
+import joblib
+import pandas as pd
+from fastapi.middleware.cors import CORSMiddleware
+meta_model = joblib.load("models/meta_model.pkl")
 
 # -------------------------
 # App Initialization
@@ -88,6 +175,7 @@ def predict(data: StudentInput):
 
     input_df = pd.DataFrame([data.dict()])
 
+    # Academic Features
     academic_features = input_df[[
         "Age",
         "Gender",
@@ -103,6 +191,7 @@ def predict(data: StudentInput):
 
     academic_prob = academic_model.predict_proba(academic_features)[0][1]
 
+    # Mock Features
     mock_features = input_df[[
         "AptitudeScore",
         "MachineTestScore",
@@ -115,18 +204,24 @@ def predict(data: StudentInput):
         "Interview Marks"
     ]
 
+    print(academic_features)
+    print(mock_features)
     mock_prob = mock_model.predict_proba(mock_features)[0][1]
 
     final_prob = 0.4 * academic_prob + 0.6 * mock_prob
 
-    result = "Placed" if final_prob >= 0.6 else "Not Placed"
+    result = "Placed" if final_prob >= 0.55 else "Not Placed"
 
+    print(mock_prob)
+    print(final_prob)
+    print(result)
     return {
         "academic_probability": round(float(academic_prob), 4),
         "mock_probability": round(float(mock_prob), 4),
         "probability": round(float(final_prob), 4),
         "result": result
     }
+
 
 
 # -------------------------
@@ -150,9 +245,10 @@ def predict_academic(data: AcademicOnlyInput):
         "Hostel"
     ]]
 
+    
     academic_prob = academic_model.predict_proba(academic_features)[0][1]
 
-    result = "Placed" if academic_prob >= 0.6 else "Not Placed"
+    result = "Placed" if academic_prob >= 0.65 else "Not Placed"
 
     return {
         "academic_probability": round(float(academic_prob), 4),
@@ -161,3 +257,37 @@ def predict_academic(data: AcademicOnlyInput):
         "result": result,
         "mode": "academic-only"
     }
+
+
+# # -------------------------
+# # Academic-only Prediction
+# # -------------------------
+# @app.post("/predict-academic")
+# def predict_academic(data: AcademicOnlyInput):
+
+#     input_df = pd.DataFrame([data.dict()])
+
+#     academic_features = input_df[[
+#         "Age",
+#         "Gender",
+#         "Stream",
+#         "SSC_Percentage",
+#         "HSC_Percentage",
+#         "CGPA",
+#         "Attendance",
+#         "Internships",
+#         "HistoryOfBacklogs",
+#         "Hostel"
+#     ]]
+
+#     academic_prob = academic_model.predict_proba(academic_features)[0][1]
+
+#     result = "Placed" if academic_prob >= 0.6 else "Not Placed"
+
+#     return {
+#         "academic_probability": round(float(academic_prob), 4),
+#         "mock_probability": None,
+#         "probability": round(float(academic_prob), 4),
+#         "result": result,
+#         "mode": "academic-only"
+#     }

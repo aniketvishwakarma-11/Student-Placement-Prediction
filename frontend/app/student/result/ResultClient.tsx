@@ -64,10 +64,10 @@ export default function ResultClient() {
   if (data.internships === 0)
     reasons.push("Lack of internships reduces industry exposure");
 
-  if (!academicOnly && data.aptitudeScore < 50)
+  if (!academicOnly && data.aptitudeScore < 15)
     reasons.push("Low aptitude score affects logical problem-solving");
 
-  if (!academicOnly && data.machineTestScore < 50)
+  if (!academicOnly && data.machineTestScore < 15)
     reasons.push("Machine test performance needs improvement");
 
   if (!academicOnly && data.mockInterviewScore < 50)
@@ -80,23 +80,23 @@ export default function ResultClient() {
       {
         level: "Beginner",
         min: 0,
-        max: 30,
+        max: 10,
         title: "Basic Quantitative Aptitude for Beginners",
         channel: "Placement Preparation",
         url: "https://www.youtube.com/watch?v=rRABH8uiGDU",
       },
       {
         level: "Intermediate",
-        min: 30,
-        max: 60,
+        min: 11,
+        max: 20,
         title: "Aptitude Practice for Placement Tests",
         channel: "Code Step By Step",
         url: "https://youtu.be/hlyal4sR0m8",
       },
       {
         level: "Advanced",
-        min: 60,
-        max: 100,
+        min: 21,
+        max: 30,
         title: "Advanced Aptitude Mock Tests",
         channel: "CareerRide",
         url: "https://youtu.be/ETiRE7N7pEI",
@@ -107,23 +107,23 @@ export default function ResultClient() {
       {
         level: "Beginner",
         min: 0,
-        max: 30,
+        max: 10,
         title: "DSA Basics for Beginners",
         channel: "CodeWithHarry",
         url: "https://www.youtube.com/watch?v=8hly31xKli0",
       },
       {
         level: "Intermediate",
-        min: 30,
-        max: 60,
+        min: 11,
+        max: 20,
         title: "Machine Coding Round Preparation",
         channel: "Maddy Zhang",
         url: "https://youtu.be/3mpavnlrXQM",
       },
       {
         level: "Advanced",
-        min: 60,
-        max: 100,
+        min: 21,
+        max: 30,
         title: "Advanced Coding Interview Problems",
         channel: "Sahil Agrawaal",
         url: "https://youtu.be/UAg5zf0lNKk",
@@ -176,8 +176,10 @@ export default function ResultClient() {
       const library = videoLibrary[skill.name as keyof typeof videoLibrary];
 
       const selected = library.find(
-        (video) => skill.score >= video.min && skill.score < video.max
+        (video) => skill.score >= video.min && skill.score <= video.max
       );
+
+      if (!selected) return null;
 
       return {
         ...selected,
@@ -480,11 +482,13 @@ export default function ResultClient() {
   };
 
   const riskUI = riskStyles[riskLevel.label];
+  const getYouTubeId = (url?: string) => {
+    if (!url) return "";
 
-  const getYouTubeId = (url: string) => {
     const match = url.match(
       /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/
     );
+
     return match ? match[1] : "";
   };
 

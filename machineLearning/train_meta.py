@@ -1,72 +1,113 @@
 import pandas as pd
-import numpy as np
 import joblib
-
-from sklearn.model_selection import StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
 from sklearn.metrics import roc_auc_score
-from xgboost import XGBClassifier
 
-# Load dataset
-df = pd.read_csv("data/StudentPlacementKaggleDataset.csv")
+# -------------------------
+# Load base models
+# -------------------------
+academic_model = joblib.load("models/academic_model.pkl")
+mock_model = joblib.load("models/mock_model.pkl")
 
-# Define features
-academic_features = [
-    "Age","Gender","Stream","SSC_Percentage","HSC_Percentage",
-    "CGPA","Internships","HistoryOfBacklogs"
+# -------------------------
+# Load datasets
+# -------------------------
+academic_df = pd.read_csv("data/StudentPlacementKaggleDataset.csv")
+mock_df = pd.read_csv("data/CollegeMockData.csv")
+
+# Clean academic dataset
+academic_df = academic_df.drop(columns=["Unnamed: 9"])
+
+# Clean mock dataset
+mock_df = mock_df.drop_duplicates(subset=["College ID"])
+
+# -------------------------
+# Academic Features
+# -------------------------
+X_academic = academic_df.drop("PlacedOrNot", axis=1)
+y = academic_df["PlacedOrNot"]
+
+# Academic probabilities
+academic_probs = academic_model.predict_proba(X_academic)[:,1]
+
+# -------------------------
+# Mock Features
+# -------------------------
+
+
+mock_df = mock_df.drop(columns=["Sr No","College ID","Name","Branch"])
+
+# Fill missing values
+mock_df["Aptitude Marks"] = mock_df["Aptitude Marks"].fillna(
+    mock_df["Aptitude Marks"].median()
+)
+
+mock_df["Machine Test Marks"] = mock_df["Machine Test Marks"].fillna(
+    mock_df["Machine Test Marks"].median()
+)
+
+mock_df["Interview Marks"] = mock_df["Interview Marks"].fillna(
+    mock_df["Interview Marks"].median()
+)
+
+mock_X = mock_df[
+    ["Aptitude Marks","Machine Test Marks","Interview Marks"]
 ]
+score = (
+    0.3 * mock_df["Aptitude Marks"] +
+    0.3 * mock_df["Machine Test Marks"] +
+    0.4 * mock_df["Interview Marks"]
+)
 
-mock_features = [
-    "AptitudeScore","MachineTestScore","MockInterviewScore"
-]
+threshold = score.quantile(0.65)
 
-X_academic = df[academic_features]
-X_mock = df[mock_features]
-y = df["PlacedOrNot"]
+mock_df["Placed_mock"] = (score >= threshold).astype(int)
 
-# Prepare OOF arrays
-academic_oof = np.zeros(len(df))
-mock_oof = np.zeros(len(df))
+mock_probs = mock_model.predict_proba(mock_X)[:,1]
 
-skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+# -------------------------
+# Align dataset sizes
+# -------------------------
+min_len = min(len(academic_probs), len(mock_probs))
 
-for train_idx, val_idx in skf.split(df, y):
+academic_probs = academic_probs[:min_len]
+mock_probs = mock_probs[:min_len]
+y = y[:min_len]
 
-    X_train_ac, X_val_ac = X_academic.iloc[train_idx], X_academic.iloc[val_idx]
-    X_train_mk, X_val_mk = X_mock.iloc[train_idx], X_mock.iloc[val_idx]
-    y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
+# -------------------------
+# Create meta dataset
+# -------------------------
+meta_X = pd.DataFrame({
+    "academic_prob": academic_probs,
+    "mock_prob": mock_probs
+})
 
-    academic_model = XGBClassifier(
-        eval_metric="logloss",
-        use_label_encoder=False,
-        random_state=42
-    )
+meta_y = y
 
-    mock_model = XGBClassifier(
-        eval_metric="logloss",
-        use_label_encoder=False,
-        random_state=42
-    )
-
-    academic_model.fit(X_train_ac, y_train)
-    mock_model.fit(X_train_mk, y_train)
-
-    academic_oof[val_idx] = academic_model.predict_proba(X_val_ac)[:, 1]
-    mock_oof[val_idx] = mock_model.predict_proba(X_val_mk)[:, 1]
-
-# Combine OOF predictions
-meta_X = np.column_stack((academic_oof, mock_oof))
-
+# -------------------------
 # Train meta model
-meta_model = XGBClassifier(
-    eval_metric="logloss",
-    use_label_encoder=False,
+# -------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    meta_X,
+    meta_y,
+    test_size=0.2,
     random_state=42
 )
 
-meta_model.fit(meta_X, y)
+meta_model = LogisticRegression()
 
-meta_preds = meta_model.predict_proba(meta_X)[:, 1]
+meta_model.fit(X_train, y_train)
 
-print("Meta ROC-AUC:", roc_auc_score(y, meta_preds))
+pred = meta_model.predict_proba(X_test)[:,1]
 
-# joblib.dump(meta_model, "meta_model_xgb.pkl")
+roc = roc_auc_score(y_test, pred)
+
+print("Meta Model ROC-AUC:", roc)
+
+# -------------------------
+# Save model
+# -------------------------
+joblib.dump(meta_model, "models/meta_model.pkl")
+
+print("Meta model saved successfully.")
