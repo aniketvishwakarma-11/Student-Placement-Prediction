@@ -55,7 +55,7 @@ export default function ResultClient() {
 
 
   /* Detect if candidate has no mock data */
-  const academicOnly = !data.mock_probability;
+  const academicOnly = data.mock_probability === null || data.mock_probability === undefined;
 
   /* ================= REASONS ================= */
 
@@ -250,11 +250,14 @@ export default function ResultClient() {
 
     y += 12;
 
-    let confidenceColor = [220, 38, 38];
+    let confidenceColor: [number, number, number] = [220, 38, 38];
+
     if (confidence >= 70) confidenceColor = [34, 197, 94];
     else if (confidence >= 40) confidenceColor = [234, 179, 8];
 
     pdf.setTextColor(...confidenceColor);
+
+
     pdf.setFontSize(28);
     pdf.text(`${confidence}%`, 20, y);
 
