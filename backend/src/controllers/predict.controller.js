@@ -3,24 +3,112 @@ const Prediction = require("../models/Prediction");
 const User = require("../models/User");
 require("dotenv").config();
 
+// exports.predictPlacement = async (req, res) => {
+//   try {
+//     const clerkUserId = req.clerkUserId;
+
+//     // 1️⃣ Get user profile data
+//     const user = await User.findOne({ clerkUserId });
+
+//     if (!user || user.role !== "student") {
+//       return res.status(403).json({ message: "Only students can predict" });
+//     }
+
+//     // 2️⃣ Get SSC/HSC from DB
+//     const sscMarks = user.sscMarks;
+//     const hscMarks = user.isDiplomaStudent
+//       ? user.diplomaMarks
+//       : user.hscMarks;
+
+//     // 3️⃣ Build ML payload
+//     const mlPayload = {
+//       Age: user.age,
+//       Gender: user.gender,
+//       Stream: user.stream,
+//       Hostel: user.hostel ? 1 : 0,
+
+//       SSC_Percentage: sscMarks,
+//       HSC_Percentage: hscMarks,
+
+//       CGPA: req.body.cgpa,
+//       Attendance: req.body.attendance,
+//       Internships: req.body.internships,
+//       HistoryOfBacklogs: req.body.historyOfBacklogs,
+//       AptitudeScore: req.body.aptitudeScore,
+//       MachineTestScore: req.body.machineTestScore,
+//       MockInterviewScore: req.body.mockInterviewScore,
+//     };
+
+//     try {
+//       // 4️⃣ Call ML service
+//       const mlResponse = await axios.post(
+//         `${process.env.ML_SERVICE_URL}/predict`,
+//         mlPayload,
+//         { timeout: 30000 }
+//       );
+
+//       const {
+//         probability,
+//         academic_probability,
+//         mock_probability,
+//         result,
+//       } = mlResponse.data;
+
+//       // 5️⃣ Store prediction
+//       const prediction = await Prediction.create({
+//         clerkUserId,
+
+//         // INPUT SNAPSHOT
+//         cgpa: req.body.cgpa,
+//         attendance: req.body.attendance,
+//         internships: req.body.internships,
+//         historyOfBacklogs: req.body.historyOfBacklogs,
+//         aptitudeScore: req.body.aptitudeScore,
+//         machineTestScore: req.body.machineTestScore,
+//         mockInterviewScore: req.body.mockInterviewScore,
+
+//         // Profile data snapshot
+//         stream: user.stream,
+//         gender: user.gender,
+//         hostel: user.hostel,
+
+//         // OUTPUT
+//         probability,
+//         academic_probability,
+//         mock_probability,
+//         result,
+//       });
+
+//       res.json(prediction);
+//     } catch (err) {
+//       console.log("ML sleeping, retrying..");
+//       console.error(err.response?.data || err);
+//       res.status(500).json({ message: "ML service unavailable" });
+//     }
+//   } catch (error) {
+//     console.error("PREDICTION ERROR:");
+//     console.error(error.response?.data || error);
+//     res.status(500).json({ message: "Prediction failed" });
+//   }
+// };
+
 exports.predictPlacement = async (req, res) => {
   try {
     const clerkUserId = req.clerkUserId;
 
-    // 1️⃣ Get user profile data
     const user = await User.findOne({ clerkUserId });
 
     if (!user || user.role !== "student") {
       return res.status(403).json({ message: "Only students can predict" });
     }
 
-    // 2️⃣ Get SSC/HSC from DB
+    const academicOnly = req.body.noMockScores === true;
+
     const sscMarks = user.sscMarks;
     const hscMarks = user.isDiplomaStudent
       ? user.diplomaMarks
       : user.hscMarks;
 
-    // 3️⃣ Build ML payload
     const mlPayload = {
       Age: user.age,
       Gender: user.gender,
@@ -34,57 +122,57 @@ exports.predictPlacement = async (req, res) => {
       Attendance: req.body.attendance,
       Internships: req.body.internships,
       HistoryOfBacklogs: req.body.historyOfBacklogs,
-      AptitudeScore: req.body.aptitudeScore,
-      MachineTestScore: req.body.machineTestScore,
-      MockInterviewScore: req.body.mockInterviewScore,
     };
 
-    try {
-      // 4️⃣ Call ML service
-      const mlResponse = await axios.post(
-        `${process.env.ML_SERVICE_URL}/predict`,
-        mlPayload,
-        { timeout: 30000 }
-      );
-
-      const {
-        probability,
-        academic_probability,
-        mock_probability,
-        result,
-      } = mlResponse.data;
-
-      // 5️⃣ Store prediction
-      const prediction = await Prediction.create({
-        clerkUserId,
-
-        // INPUT SNAPSHOT
-        cgpa: req.body.cgpa,
-        attendance: req.body.attendance,
-        internships: req.body.internships,
-        historyOfBacklogs: req.body.historyOfBacklogs,
-        aptitudeScore: req.body.aptitudeScore,
-        machineTestScore: req.body.machineTestScore,
-        mockInterviewScore: req.body.mockInterviewScore,
-
-        // Profile data snapshot
-        stream: user.stream,
-        gender: user.gender,
-        hostel: user.hostel,
-
-        // OUTPUT
-        probability,
-        academic_probability,
-        mock_probability,
-        result,
-      });
-
-      res.json(prediction);
-    } catch (err) {
-      console.log("ML sleeping, retrying..");
-      console.error(err.response?.data || err);
-      res.status(500).json({ message: "ML service unavailable" });
+    if (!academicOnly) {
+      mlPayload.AptitudeScore = req.body.aptitudeScore;
+      mlPayload.MachineTestScore = req.body.machineTestScore;
+      mlPayload.MockInterviewScore = req.body.mockInterviewScore;
     }
+
+    const endpoint = academicOnly
+      ? "/predict-academic"
+      : "/predict";
+
+    const mlResponse = await axios.post(
+      `${process.env.ML_SERVICE_URL}${endpoint}`,
+      mlPayload,
+      { timeout: 30000 }
+    );
+
+    const {
+      probability,
+      academic_probability,
+      mock_probability,
+      result,
+    } = mlResponse.data;
+
+    const prediction = await Prediction.create({
+      clerkUserId,
+
+      cgpa: req.body.cgpa,
+      attendance: req.body.attendance,
+      internships: req.body.internships,
+      historyOfBacklogs: req.body.historyOfBacklogs,
+
+      aptitudeScore: req.body.aptitudeScore,
+      machineTestScore: req.body.machineTestScore,
+      mockInterviewScore: req.body.mockInterviewScore,
+
+      stream: user.stream,
+      gender: user.gender,
+      hostel: user.hostel,
+
+      predictionMode: academicOnly ? "academic-only" : "full",
+
+      probability,
+      academic_probability,
+      mock_probability: academicOnly ? null : mock_probability,
+      result,
+    });
+
+    res.json(prediction);
+
   } catch (error) {
     console.error("PREDICTION ERROR:");
     console.error(error.response?.data || error);

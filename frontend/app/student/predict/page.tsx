@@ -37,6 +37,8 @@ export default function PredictPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
+  const [noMockScores, setNoMockScores] = useState(false);
+
   const [form, setForm] = useState<FormState>({
     cgpa: "",
     attendance: "",
@@ -97,6 +99,15 @@ export default function PredictPage() {
     let newErrors: Errors = {};
 
     for (const key in form) {
+
+      if (
+        noMockScores &&
+        (key === "aptitudeScore" ||
+          key === "machineTestScore" ||
+          key === "mockInterviewScore")
+      ) {
+        continue;
+      }
       const error = validateField(
         key as keyof FormState,
         form[key as keyof FormState]
@@ -117,9 +128,12 @@ export default function PredictPage() {
 
       const token = await getToken({ template: "backend" });
 
-      const payload = Object.fromEntries(
-        Object.entries(form).map(([k, v]) => [k, Number(v)])
-      );
+      const payload = {
+        ...Object.fromEntries(
+          Object.entries(form).map(([k, v]) => [k, Number(v)])
+        ),
+        noMockScores,
+      };
 
       const res = await api.post("/predict", payload, {
         headers: {
@@ -133,7 +147,7 @@ export default function PredictPage() {
 
       alert(
         err.response?.data?.message ||
-          "Prediction failed. Please check inputs."
+        "Prediction failed. Please check inputs."
       );
     } finally {
       setSubmitting(false);
@@ -155,8 +169,35 @@ export default function PredictPage() {
           New Placement Prediction
         </h1>
 
+        <div className="mb-6 flex items-center gap-3">
+          <input
+            type="checkbox"
+            checked={noMockScores}
+            onChange={(e) => setNoMockScores(e.target.checked)}
+            className="h-4 w-4"
+          />
+          <label className="text-sm text-slate-700">
+            I haven't taken placement mock tests yet
+          </label>
+        </div>
+
+        {noMockScores && (
+          <p className="text-xs text-slate-500 mt-1">
+            Prediction will be based only on academic performance.
+          </p>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {Object.entries(fieldConfig).map(([name, cfg]) => {
+
+            if (
+              noMockScores &&
+              (name === "aptitudeScore" ||
+                name === "machineTestScore" ||
+                name === "mockInterviewScore")
+            ) {
+              return null;
+            }
             const field = name as keyof FormState;
             const hasError = !!errors[field];
 
@@ -183,11 +224,10 @@ export default function PredictPage() {
                     onChange={handleChange}
                     type="number"
                     step={cfg.step}
-                    className={`w-full border rounded-md p-2 no-spinner focus:outline-none ${
-                      hasError
-                        ? "border-red-500 focus:ring-1 focus:ring-red-500"
-                        : "border-slate-300 focus:ring-1 focus:ring-indigo-500"
-                    }`}
+                    className={`w-full border rounded-md p-2 no-spinner focus:outline-none ${hasError
+                      ? "border-red-500 focus:ring-1 focus:ring-red-500"
+                      : "border-slate-300 focus:ring-1 focus:ring-indigo-500"
+                      }`}
                   />
 
                   {hasError && (

@@ -14,7 +14,13 @@ export default function HomePage() {
             Student Placement Prediction
           </h1>
 
-          <div className="space-x-3">
+          <div className="space-x-4">
+             <button
+              onClick={() => router.push("/contactUs")}
+              className="border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-100 transition"
+            >
+              ContactUS
+            </button>
             <button
               onClick={() => router.push("/sign-in")}
               className="text-slate-600 hover:text-indigo-600 font-medium"
