@@ -95,8 +95,18 @@ export default function PredictPage() {
     }));
   };
 
+  const trackPrediction = () => {
+    if (typeof window !== "undefined" && window.gtag) {
+      window.gtag("event", "prediction_submit", {
+        event_category: "placement_prediction",
+        event_label: "Predict Placement Button",
+      });
+    }
+  };
+
   const handleSubmit = async () => {
     let newErrors: Errors = {};
+
 
     for (const key in form) {
 
@@ -123,6 +133,8 @@ export default function PredictPage() {
       return;
     }
 
+    trackPrediction(); 
+    
     try {
       setSubmitting(true);
 

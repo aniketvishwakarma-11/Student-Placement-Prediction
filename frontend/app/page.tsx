@@ -8,37 +8,43 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50">
       {/* ================= NAVBAR ================= */}
-      <header className="fixed top-0 left-0 w-full bg-white shadow-sm mb-5">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-          <h1 className="text-xl font-bold text-indigo-600">
-            Student Placement Prediction
+      <header className="fixed top-0 left-0 w-full bg-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+
+          {/* Title */}
+          <h1 className="text-lg sm:text-xl font-bold text-indigo-600 leading-tight max-w-[55%]">
+            Student Placement <br className="sm:hidden" />
+            Prediction
           </h1>
 
-          <div className="space-x-4">
-             <button
+          {/* Buttons */}
+          <div className="flex items-center gap-3 whitespace-nowrap">
+            <button
               onClick={() => router.push("/contactUs")}
-              className="border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-100 transition"
+              className="border border-slate-300 text-slate-700 px-3 py-2 rounded-lg hover:bg-slate-100 transition text-sm sm:text-base"
             >
-              ContactUS
+              Contact Us
             </button>
+
             <button
               onClick={() => router.push("/sign-in")}
-              className="text-slate-600 hover:text-indigo-600 font-medium"
+              className="text-slate-600 hover:text-indigo-600 font-medium text-sm sm:text-base"
             >
               Login
             </button>
+
             <button
               onClick={() => router.push("/sign-up")}
-              className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+              className="bg-indigo-600 text-white px-3 py-2 rounded-lg hover:bg-indigo-700 transition text-sm sm:text-base"
             >
               Get Started
             </button>
           </div>
+
         </div>
       </header>
-
       {/* ================= HERO SECTION ================= */}
-      <section className=" mt-5 max-w-7xl mx-auto px-6 py-20 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+      <section className=" mt-24 max-w-7xl mx-auto px-6 py-20 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
         <div>
           <h2 className="text-4xl font-bold text-slate-800 leading-tight mb-6">
             Predict Your Placement <br />
