@@ -155,39 +155,38 @@ export default function StudentDashboard() {
       <div className="max-w-6xl mx-auto">
 
         {/* HEADER */}
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-2xl font-semibold">
+        <div className="flex items-center justify-between mb-8">
+
+          <h1 className="text-xl sm:text-2xl font-semibold">
             Student Dashboard
           </h1>
 
-          <div className="flex gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
 
-             <button
+            <button
               onClick={() => router.push("/contactUs")}
-              className="border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-100 transition"
+              className="border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 rounded-lg hover:bg-slate-100 transition text-sm"
             >
-              ContactUS
+              Contact Us
             </button>
 
-            
             <button
               onClick={() => router.push("/student/predict")}
-              className="bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700 transition"
+              className="bg-indigo-600 text-white px-3 sm:px-5 py-2 rounded-lg hover:bg-indigo-700 transition text-sm"
             >
               New Prediction
             </button>
 
-           
-
             <button
               onClick={() => signOut(() => router.push("/sign-in"))}
-              className="border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-100 transition"
+              className="border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 rounded-lg hover:bg-slate-100 transition text-sm"
             >
               Logout
             </button>
-          </div>
-        </div>
 
+          </div>
+
+        </div>
         {/* CHART */}
         <div className="bg-white p-6 rounded-xl shadow mb-8">
           <h2 className="text-lg font-semibold mb-4">
@@ -217,11 +216,10 @@ export default function StudentDashboard() {
                   </span>
 
                   <span
-                    className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                      p.result === "Placed"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
-                    }`}
+                    className={`text-xs font-semibold px-2 py-1 rounded-full ${p.result === "Placed"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-red-100 text-red-700"
+                      }`}
                   >
                     {p.result}
                   </span>
@@ -233,11 +231,10 @@ export default function StudentDashboard() {
 
                 <div className="w-full bg-slate-200 rounded-full h-2">
                   <div
-                    className={`h-2 rounded-full ${
-                      percent >= 60
-                        ? "bg-green-500"
-                        : "bg-red-500"
-                    }`}
+                    className={`h-2 rounded-full ${percent >= 60
+                      ? "bg-green-500"
+                      : "bg-red-500"
+                      }`}
                     style={{ width: `${percent}%` }}
                   />
                 </div>
