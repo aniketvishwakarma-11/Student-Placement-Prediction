@@ -155,13 +155,24 @@ export default function StudentDashboard() {
       <div className="max-w-6xl mx-auto">
 
         {/* HEADER */}
+        {/* HEADER — replace existing header div */}
         <div className="flex items-center justify-between mb-8">
+          <h1 className="text-xl sm:text-2xl font-semibold">Student Dashboard</h1>
 
-          <h1 className="text-xl sm:text-2xl font-semibold">
-            Student Dashboard
-          </h1>
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+            <button
+              onClick={() => router.push("/student/ats")}
+              className="border border-indigo-300 text-indigo-700 bg-indigo-50 px-3 sm:px-5 py-2 rounded-lg hover:bg-indigo-100 transition text-sm font-medium"
+            >
+              ATS Score
+            </button>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={() => router.push("/student/predict-resume")}
+              className="border border-purple-300 text-purple-700 bg-purple-50 px-3 sm:px-5 py-2 rounded-lg hover:bg-purple-100 transition text-sm font-medium"
+            >
+              Resume Predict
+            </button>
 
             <button
               onClick={() => router.push("/contactUs")}
@@ -183,9 +194,7 @@ export default function StudentDashboard() {
             >
               Logout
             </button>
-
           </div>
-
         </div>
         {/* CHART */}
         <div className="bg-white p-6 rounded-xl shadow mb-8">

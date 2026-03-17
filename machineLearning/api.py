@@ -3,6 +3,9 @@ from pydantic import BaseModel
 import joblib
 import pandas as pd
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import UploadFile, File
+from resume_parser import parse_resume
+from ats_score import calculate_ats
 meta_model = joblib.load("models/meta_model.pkl")
 
 # -------------------------
@@ -291,3 +294,17 @@ def predict_academic(data: AcademicOnlyInput):
 #         "result": result,
 #         "mode": "academic-only"
 #     }
+
+
+
+
+@app.post("/analyze-resume")
+async def analyze_resume(file: UploadFile = File(...)):
+
+    parsed = parse_resume(file.file)
+    ats = calculate_ats(parsed)
+
+    return {
+        **parsed,
+        "ats_score": ats
+    }

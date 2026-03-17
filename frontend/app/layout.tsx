@@ -14,7 +14,14 @@ export const metadata = {
     "student placement prediction system",
     "VPPOCE placement predictor",
     "engineering placement ML project",
-    "student placement analytics dashboard"
+    "student placement analytics dashboard",
+    "placement prediction pvppoce",
+    "vppoce placement predictor",
+    "student placement prediction ML model",
+    "placement prediction dashboard VPPOCE",
+    "vppoce student placement predictor",
+    "Student Placement Prediction System VPPOCE",
+    "ML-based placement prediction VPPOCE",
   ],
   authors: [{ name: "Aniket Vishwakarma" }],
   openGraph: {

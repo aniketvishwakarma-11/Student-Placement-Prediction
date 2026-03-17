@@ -2,6 +2,9 @@ const express = require("express");
 const cors = require("cors");
 const authMiddleware = require("./middleware/auth");
 const profileRoutes = require("./routes/profile.routes");
+const resumeRoutes = require("./routes/resume.routes.js");
+const aiRoutes = require("./routes/ai.js");
+
 const app = express();
 
 app.use(cors());
@@ -17,6 +20,8 @@ app.get("/", (req, res) => {
 app.use("/api/profile", profileRoutes);
 app.use("/api/predict", require("./routes/predict.routes"));
 app.use("/api/bi", require("./routes/bi.routes"));
+app.use("/api/resume", resumeRoutes);
+app.use("/api/ai", aiRoutes);
 
 
 app.get("/api/protected", authMiddleware, (req, res) => {
