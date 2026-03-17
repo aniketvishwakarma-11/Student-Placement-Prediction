@@ -133,19 +133,21 @@ export default function StudentDashboard() {
   /* ============================
      CHART DATA
   ============================ */
-  const chartData = predictions.map((p, index) => {
-    const d = new Date(p.createdAt);
+  const chartData = [...predictions]
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+    .map((p, index) => {
+      const d = new Date(p.createdAt);
 
-    return {
-      index,
-      date: d.toLocaleDateString(),
-      time: d.toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      probability: Math.round(p.probability * 100),
-    };
-  });
+      return {
+        index,
+        date: d.toLocaleDateString(),
+        time: d.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        probability: Math.round(p.probability * 100),
+      };
+    });
 
   /* ============================
      DASHBOARD UI
@@ -156,44 +158,52 @@ export default function StudentDashboard() {
 
         {/* HEADER */}
         {/* HEADER — replace existing header div */}
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-xl sm:text-2xl font-semibold">Student Dashboard</h1>
+        {/* HEADER */}
+        <div className="sticky top-0 z-50 bg-slate-50/95 backdrop-blur border-b mb-6">
+          <div className="max-w-6xl mx-auto px-2 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
-            <button
-              onClick={() => router.push("/student/ats")}
-              className="border border-indigo-300 text-indigo-700 bg-indigo-50 px-3 sm:px-5 py-2 rounded-lg hover:bg-indigo-100 transition text-sm font-medium"
-            >
-              ATS Score
-            </button>
+            <h1 className="text-lg sm:text-2xl font-semibold">
+              Student Dashboard
+            </h1>
 
-            <button
-              onClick={() => router.push("/student/predict-resume")}
-              className="border border-purple-300 text-purple-700 bg-purple-50 px-3 sm:px-5 py-2 rounded-lg hover:bg-purple-100 transition text-sm font-medium"
-            >
-              Resume Predict
-            </button>
+            <div className="flex flex-wrap gap-2 justify-start sm:justify-end">
 
-            <button
-              onClick={() => router.push("/contactUs")}
-              className="border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 rounded-lg hover:bg-slate-100 transition text-sm"
-            >
-              Contact Us
-            </button>
+              <button
+                onClick={() => router.push("/student/ats")}
+                className="border border-indigo-300 text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg hover:bg-indigo-100 text-xs sm:text-sm"
+              >
+                ATS Score
+              </button>
 
-            <button
-              onClick={() => router.push("/student/predict")}
-              className="bg-indigo-600 text-white px-3 sm:px-5 py-2 rounded-lg hover:bg-indigo-700 transition text-sm"
-            >
-              New Prediction
-            </button>
+              <button
+                onClick={() => router.push("/student/predict-resume")}
+                className="border border-purple-300 text-purple-700 bg-purple-50 px-3 py-2 rounded-lg hover:bg-purple-100 text-xs sm:text-sm"
+              >
+                Resume Predict
+              </button>
 
-            <button
-              onClick={() => signOut(() => router.push("/sign-in"))}
-              className="border border-slate-300 text-slate-700 px-3 sm:px-5 py-2 rounded-lg hover:bg-slate-100 transition text-sm"
-            >
-              Logout
-            </button>
+              <button
+                onClick={() => router.push("/contactUs")}
+                className="border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-100 text-xs sm:text-sm"
+              >
+                Contact
+              </button>
+
+              <button
+                onClick={() => router.push("/student/predict")}
+                className="bg-indigo-600 text-white px-3 py-2 rounded-lg hover:bg-indigo-700 text-xs sm:text-sm"
+              >
+                New
+              </button>
+
+              <button
+                onClick={() => signOut(() => router.push("/sign-in"))}
+                className="border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-100 text-xs sm:text-sm"
+              >
+                Logout
+              </button>
+
+            </div>
           </div>
         </div>
         {/* CHART */}
