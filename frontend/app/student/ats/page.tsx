@@ -19,12 +19,21 @@ type ResumeData = {
 
 type AIAnalysis = {
     atsScore?: number;
+    overallFeedback?: string;
+    sectionScores?: {
+        skills: number;
+        experience: number;
+        projects: number;
+        education: number;
+    };
     strengths?: string[];
     weaknesses?: string[];
     suggestions?: string[];
-    summary?: string;
-    // add more fields based on what your analyzeResumeWithAI actually returns
+    keywordsFound?: string[];
+    keywordsMissing?: string[];
 };
+
+
 
 // ─── Tips logic (unchanged) ───────────────────────────────────────────────────
 const getTips = (score: number, data: ResumeData) => {
