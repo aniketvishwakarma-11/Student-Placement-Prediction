@@ -146,24 +146,6 @@ Student-Placement-Prediction/
 
 ---
 
-## 📸 Screenshots
-
-### 🔐 Authentication
-![Authentication Login Screen](./screenshots/login.png)
-
-### 📝 Placement Prediction Form
-![Placement Prediction Form](./screenshots/prediction-form.png)
-
-### 📈 Student Dashboard & Graph
-![Student Dashboard with Graphs](./screenshots/dashboard.png)
-
-### 📄 Prediction Result & Recommendations
-![Prediction Result Page](./screenshots/result.png)
-
-### 📑 PDF Report
-![PDF Report Download](./screenshots/pdf-report.png)
-
----
 
 ## 📊 Placement Probability Logic (Overview)
 
