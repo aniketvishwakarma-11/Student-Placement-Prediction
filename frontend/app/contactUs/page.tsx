@@ -17,7 +17,7 @@ export default function ContactPage() {
 
                         {/* WEBSITE TITLE */}
                         <h1 className="text-xl md:text-2xl font-bold text-indigo-700">
-                            Student Placement Prediction System
+                            Student Placement Prediction
                         </h1>
 
                         {/* NAV BUTTONS */}

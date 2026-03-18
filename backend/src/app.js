@@ -5,6 +5,7 @@ const profileRoutes = require("./routes/profile.routes");
 const resumeRoutes = require("./routes/resume.routes.js");
 const aiRoutes = require("./routes/ai.js");
 
+
 const app = express();
 
 app.use(cors());
