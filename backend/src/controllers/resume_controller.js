@@ -20,8 +20,8 @@ exports.uploadResume = async (req, res) => {
       `${process.env.ML_SERVICE_URL}/analyze-resume`,
       formData,
       { headers: formData.getHeaders() }
-    );g
-
+    );
+    
     const data = response.data;
 
     // ✅ Guard: ensure Python actually returned meaningful data
