@@ -206,22 +206,38 @@ Student-Placement-Prediction/
 ```bash
 git clone https://github.com/aniketvishwakarma-11/Student-Placement-Prediction.git
 cd Student-Placement-Prediction
+```
 
-2️⃣ Setup Frontend
+### 2️⃣ Setup Frontend
+```bash
 cd frontend
 npm install
 npm run dev
+```
 
-3️⃣ Setup Backend
+### 3️⃣ Setup Backend
+```bash
 cd backend
 npm install
 npm run dev
+```
 
-4️⃣ Environment Variables
+### 4️⃣ Environment Variables
 
-Create .env files using .env.example in both frontend & backend.
+Create `.env` files using `.env.example` in both **frontend** and **backend** directories.
 
-🎯 Future Enhancements
+**Frontend .env file should include:**
+- Clerk API Keys
+- Backend API URL
+
+**Backend .env file should include:**
+- MongoDB connection string
+- Clerk API Keys
+- Gemini API Key
+- ML Service URL
+- Affinda API Key (for resume parsing)
+
+## 🎯 Future Enhancements
 
 - Admin dashboard for analytics
 - Real-time ML predictions via API
@@ -232,10 +248,12 @@ Create .env files using .env.example in both frontend & backend.
 - One-click resume enhancement feature
 - Placement preparation roadmap generator
 
-👨‍💻 Author
+---
 
-Aniket Vishwakarma
-Student | Full-Stack Developer | Machine Learning Enthusiast
+## 👨‍💻 Author
+
+**Aniket Vishwakarma**
+- Student | Full-Stack Developer | Machine Learning Enthusiast
 
 📌 This project is built for learning, real-world application, and academic demonstration.
 
