@@ -7,7 +7,7 @@ module.exports = {
     generateAIAnalysis: async function (studentData) {
         try {
             const model = genAI.getGenerativeModel({
-                model: "models/gemini-1.5-flash", // ✅ CORRECT
+                model:"gemini-1.5-flash-8b", // ✅ CORRECT
             });
 
             const prompt = `

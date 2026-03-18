@@ -7,87 +7,97 @@ import api from "@/lib/axios";
 
 export default function PostAuth() {
   const router = useRouter();
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, isSignedIn } = useAuth(); // 👈 add isLoaded & isSignedIn
 
   useEffect(() => {
+    // ⏳ Wait until Clerk is fully ready
+    if (!isLoaded) return;
+
+    // 🚫 Not signed in at all
+    if (!isSignedIn) {
+      router.replace("/sign-in");
+      return;
+    }
+
     const init = async () => {
       try {
-        const token = await getToken({ template: "backend" });
+        // 🔑 Retry token fetch — sometimes takes a moment after fresh sign-up
+        let token = null;
+        for (let i = 0; i < 5; i++) {
+          token = await getToken({ template: "backend" });
+          if (token) break;
+          console.log(`[PostAuth] token not ready, retry ${i + 1}...`);
+          await new Promise((res) => setTimeout(res, 1000)); // wait 1s
+        }
+
+        if (!token) {
+          console.error("[PostAuth] Could not get token after retries");
+          router.replace("/sign-in");
+          return;
+        }
 
         const res = await api.get("/profile", {
           headers: { Authorization: `Bearer ${token}` },
         });
 
         const { role, profileCompleted } = res.data;
-
         console.log("[PostAuth] profile data:", { role, profileCompleted });
 
-        // ❌ No role assigned yet
         if (!role) {
           router.replace("/select-role");
           return;
         }
 
-        // 🧑‍💼 TPO FLOW
         if (role === "tpo") {
           router.replace("/tpo/dashboard");
           return;
         }
 
-        // 🎓 STUDENT FLOW
         if (role === "student") {
-          // Step 1: Profile must be explicitly true
           if (!profileCompleted) {
-            console.log("[PostAuth] profile not completed → /student/profile");
             router.replace("/student/profile");
             return;
           }
 
-          // Step 2: Resume must exist and have real content
           try {
             const resumeRes = await api.get("/resume/me", {
               headers: { Authorization: `Bearer ${token}` },
             });
 
             const resume = resumeRes.data;
-            console.log("[PostAuth] resume data:", resume);
-
-            // Check resume has meaningful fields, not just _id/clerkUserId
             const IGNORED_KEYS = new Set(["_id", "clerkUserId", "__v", "createdAt", "updatedAt"]);
             const meaningfulKeys = Object.keys(resume).filter(
               (k) => !IGNORED_KEYS.has(k) && resume[k] !== null && resume[k] !== ""
             );
 
-            console.log("[PostAuth] meaningful resume keys:", meaningfulKeys);
-
-            if (meaningfulKeys.length > 0) {
-              router.replace("/student/dashboard");
-            } else {
-              console.log("[PostAuth] resume empty → /student/profile");
-              router.replace("/student/profile");
-            }
+            router.replace(
+              meaningfulKeys.length > 0 ? "/student/dashboard" : "/student/profile"
+            );
           } catch (err: any) {
-            console.log("[PostAuth] resume error:", err.response?.status, err.message);
             if (err.response?.status === 404) {
               router.replace("/student/profile");
               return;
             }
-            router.replace("/unauthorized");
+            // 👇 Don't send to /unauthorized for resume errors — go to profile instead
+            router.replace("/student/profile");
           }
-
           return;
         }
 
-        // 🚫 Unknown role
         router.replace("/unauthorized");
-      } catch (err) {
+      } catch (err: any) {
         console.error("[PostAuth] FATAL ERROR:", err);
-        router.replace("/unauthorized");
+        // 👇 Check if it's a 401 (token not ready) vs real error
+        if (err.response?.status === 401 || err.response?.status === 403) {
+          router.replace("/sign-in");
+        } else {
+          router.replace("/select-role"); // safer fallback than /unauthorized
+        }
       }
     };
 
     init();
-  }, [getToken, router]);
+  }, [isLoaded, isSignedIn, getToken, router]); // 👈 proper dependencies
 
   return (
     <div className="min-h-screen flex items-center justify-center">

@@ -54,7 +54,6 @@ exports.uploadResume = async (req, res) => {
 };
 
 exports.getMyResume = async (req, res) => {
-    console.log("getMyResume function called");
   try {
     const userId = req.clerkUserId;
 
