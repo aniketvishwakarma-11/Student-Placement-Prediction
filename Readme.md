@@ -28,11 +28,19 @@ This project combines:
 
 ### 👨‍🎓 Student Features
 - Secure login using **Clerk Authentication**
+- **Resume Upload & Analysis**
+  - Upload resume in PDF/DOC format
+  - AI-powered resume analysis using **Gemini AI**
+  - Automatic extraction of skills, projects, and internships
+  - **ATS Score** calculation (0-100)
+  - Detailed feedback on strengths and weaknesses
+  - Actionable suggestions for resume improvement
+  - Missing keywords identification
 - Placement prediction based on:
+  - Resume data (skills, projects, internships)
   - SSC & HSC Percentage
   - CGPA
   - Attendance
-  - Internships
   - Backlogs
   - Aptitude Score
   - Machine Test Score
@@ -65,6 +73,9 @@ This project combines:
 - **Express.js**
 - **MongoDB**
 - **JWT Authentication**
+- **Multer** (file upload)
+- **Gemini AI** (resume analysis)
+- **Affinda API** (resume parsing)
 - REST APIs
 
 ### Machine Learning
@@ -82,24 +93,45 @@ Student-Placement-Prediction/
 │
 ├── backend/                     # Backend APIs & database logic
 │   ├── controllers/
+│   │   ├── predict.controller.js
+│   │   ├── predict_ai.controller.js
+│   │   ├── resume_controller.js       # Resume upload & analysis
+│   │   ├── profile.controller.js
+│   │   └── bi.controller.js
 │   ├── models/
+│   │   ├── User.js
+│   │   ├── Prediction.js
+│   │   └── ResumeProfile.js           # Resume profile storage
 │   ├── routes/
+│   │   ├── predict.routes.js
+│   │   ├── resume.routes.js           # Resume endpoints
+│   │   └── ...
+│   ├── services/
+│   │   └── gemini.js                  # Gemini AI integration
 │   ├── middleware/
+│   │   ├── auth.js
+│   │   ├── role.js
+│   │   └── upload.js                  # File upload handling
 │   ├── config/
 │   └── server.js
 │
 ├── frontend/                    # Next.js frontend application
 │   ├── app/
-│   │   └── student/
-│   │       ├── dashboard/
-│   │       ├── predict/
-│   │       └── result/
+│   │   ├── student/
+│   │   │   ├── dashboard/
+│   │   │   ├── predict/
+│   │   │   ├── predict-resume/       # Resume-based prediction
+│   │   │   ├── profile/
+│   │   │   ├── ats/                  # ATS score dashboard
+│   │   │   └── result/
+│   │   └── (auth)/
 │   ├── components/
+│   │   ├── ResumeUploadModal.tsx     # Resume upload component
+│   │   └── PredictionHistoryChart.tsx
 │   ├── lib/
 │   ├── redux/
 │   ├── public/
-│   ├── package.json
-│   └── README.md
+│   └── package.json
 │
 ├── ml/                          # Machine Learning model
 │   ├── training/
@@ -114,42 +146,22 @@ Student-Placement-Prediction/
 
 ---
 
-## 📸 Screenshots (Add Images Here)
+## 📸 Screenshots
 
 ### 🔐 Authentication
-<!-- Add image -->
-
-
-/screenshots/login.png
-
+![Authentication Login Screen](./screenshots/login.png)
 
 ### 📝 Placement Prediction Form
-<!-- Add image -->
-
-
-/screenshots/prediction-form.png
-
+![Placement Prediction Form](./screenshots/prediction-form.png)
 
 ### 📈 Student Dashboard & Graph
-<!-- Add image -->
-
-
-/screenshots/dashboard.png
-
+![Student Dashboard with Graphs](./screenshots/dashboard.png)
 
 ### 📄 Prediction Result & Recommendations
-<!-- Add image -->
-
-
-/screenshots/result.png
-
+![Prediction Result Page](./screenshots/result.png)
 
 ### 📑 PDF Report
-<!-- Add image -->
-
-
-/screenshots/pdf-report.png
-
+![PDF Report Download](./screenshots/pdf-report.png)
 
 ---
 
@@ -164,6 +176,35 @@ Student-Placement-Prediction/
 - Weak areas trigger:
   - Improvement suggestions
   - Learning video recommendations
+
+---
+
+## 📄 Resume Analysis & ATS Score
+
+### Features
+- **Resume Upload**: Students can upload resumes in PDF or DOC format
+- **AI-Powered Analysis**: Uses **Google Gemini AI** for intelligent resume parsing
+- **ATS Score Calculation**: Automatically calculates ATS (Applicant Tracking System) score (0-100)
+- **Profile Extraction**: Extracts:
+  - Skills & technical competencies
+  - Projects & achievements
+  - Number of internships
+  - Educational qualifications (SSC, HSC, CGPA)
+  - Stream/specialization
+
+### Analysis Report Includes
+- **Overall ATS Score** (0-100 scale)
+- **Section-wise Scores** (Skills, Experience, Projects, Education)
+- **Strengths**: Top 3 impressive aspects of the resume
+- **Weaknesses**: Top 3 critical gaps or red flags
+- **Actionable Suggestions**: Top 4 highest-impact improvements
+- **Keywords Found**: Strong ATS keywords already present
+- **Missing Keywords**: High-value keywords that would boost the score
+
+### Resume-Based Prediction
+- Students can predict placement probability on resume alone
+- Combines extracted resume data with historical benchmarks
+- Provides targeted recommendations to improve placement chances
 
 ---
 
@@ -200,15 +241,14 @@ Create .env files using .env.example in both frontend & backend.
 
 🎯 Future Enhancements
 
-Admin dashboard
-
-Real-time ML predictions via API
-
-Resume analysis integration
-
-College-wise placement analytics
-
-Company-specific prediction models
+- Admin dashboard for analytics
+- Real-time ML predictions via API
+- College-wise placement analytics
+- Company-specific prediction models
+- Resume improvement suggestions with AI
+- Industry-specific resume templates
+- One-click resume enhancement feature
+- Placement preparation roadmap generator
 
 👨‍💻 Author
 
