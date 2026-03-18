@@ -17,10 +17,10 @@ exports.uploadResume = async (req, res) => {
     formData.append("file", req.file.buffer, req.file.originalname);
 
     const response = await axios.post(
-      process.env.ML_SERVICE_URL,
+      `${process.env.ML_SERVICE_URL}/analyze-resume`,
       formData,
       { headers: formData.getHeaders() }
-    );
+    );g
 
     const data = response.data;
 
