@@ -48,7 +48,8 @@ exports.uploadResume = async (req, res) => {
 
     // ✅ Don't let a failed upload leave a ghost resume document
     // (findOneAndUpdate with upsert only runs if we reach that line, so this is safe)
-    res.status(500).json({ error: "Resume processing failed" });
+    // res.status(500).json({ error: "Resume processing failed" });
+    res.status(500).json({ error:  error.message});
   }
 };
 
