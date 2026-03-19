@@ -9,8 +9,9 @@ const aiRoutes = require("./routes/ai.js");
 const app = express();
 
 app.use(cors());
-app.use(express.json());
-
+// To this:
+app.use(express.json({ limit: "5mb" }));
+app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 
 
 

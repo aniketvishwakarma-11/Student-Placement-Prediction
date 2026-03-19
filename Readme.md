@@ -209,11 +209,11 @@ cd Student-Placement-Prediction
 ```
 
 ### 2️⃣ Setup Frontend
-```bash
+```bashC
 cd frontend
 npm install
 npm run dev
-```
+```C
 
 ### 3️⃣ Setup Backend
 ```bash
@@ -236,7 +236,7 @@ Create `.env` files using `.env.example` in both **frontend** and **backend** di
 - Gemini API Key
 - ML Service URL
 - Affinda API Key (for resume parsing)
-
+C
 ## 🎯 Future Enhancements
 
 - Admin dashboard for analytics

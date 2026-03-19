@@ -341,7 +341,7 @@ export default function ATSPage() {
                         </div>
 
                         {/* Keywords */}
-                        {(aiResult.keywordsFound?.length > 0 || aiResult.keywordsMissing?.length > 0) && (
+                        {((aiResult.keywordsFound?.length ?? 0) > 0 || (aiResult.keywordsMissing?.length ?? 0) > 0) && (
                             <div className="grid sm:grid-cols-2 gap-4">
                                 {aiResult.keywordsFound?.length > 0 && (
                                     <div>

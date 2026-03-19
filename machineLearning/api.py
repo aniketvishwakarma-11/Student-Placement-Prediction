@@ -207,17 +207,17 @@ def predict(data: StudentInput):
         "Interview Marks"
     ]
 
-    print(academic_features)
-    print(mock_features)
+    # print(academic_features)
+    # print(mock_features)
     mock_prob = mock_model.predict_proba(mock_features)[0][1]
 
     final_prob = 0.4 * academic_prob + 0.6 * mock_prob
 
     result = "Placed" if final_prob >= 0.55 else "Not Placed"
 
-    print(mock_prob)
-    print(final_prob)
-    print(result)
+    # print(mock_prob)
+    # print(final_prob)
+    # print(result)
     return {
         "academic_probability": round(float(academic_prob), 4),
         "mock_probability": round(float(mock_prob), 4),

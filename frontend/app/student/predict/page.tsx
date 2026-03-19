@@ -26,7 +26,7 @@ const fieldConfig: Record<
   internships: { label: "Internships", min: 0, max: 10, step: 1 },
   historyOfBacklogs: { label: "History of Backlogs", min: 0, max: 20, step: 1 },
   aptitudeScore: { label: "Aptitude Score (0 – 30)", min: 0, max: 30, step: 1 },
-  machineTestScore: { label: "Machine Test Score (0 – 30)", min: 0, max: 30, step: 1 },
+  machineTestScore: { label: "Machine Test Score (0 – 20)", min: 0, max: 20, step: 1 },
   mockInterviewScore: { label: "Mock Interview Score", min: 0, max: 100, step: 1 },
 };
 
@@ -183,7 +183,6 @@ export default function PredictPage() {
                         <button onClick={() => router.back()} className="text-sm text-slate-500 hover:text-slate-700 mb-1 flex items-center gap-1">
                             ← Back
                         </button>
-                        <h1 className="text-2xl font-semibold">ATS Score Analysis</h1>
                     </div>
                 </div>
         <h1 className="text-2xl font-semibold mb-6">

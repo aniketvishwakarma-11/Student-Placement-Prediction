@@ -71,6 +71,19 @@ exports.uploadResumeWithAI = async (req, res) => {
 
     const data = affindaRes.data.data;
 
+    //Use when affinda expires or if you want to test without affinda
+    // With your own ML service:
+    // const formData = new FormData();
+    // formData.append("file", file.buffer, file.originalname);
+
+    // const parsed = await axios.post(
+    //   `${process.env.ML_SERVICE_URL}/parse-resume`,
+    //   formData,
+    //   { headers: formData.getHeaders() }
+    // );
+
+    // const data = parsed.data;
+
     // 2. Build text for Gemini
     const extractedText = [
       data.summary?.raw || "",
@@ -99,7 +112,7 @@ exports.uploadResumeWithAI = async (req, res) => {
 
   } catch (error) {
     console.error("uploadResumeWithAI error:", error.response?.data || error.message);
-    res.status(500).json({ error: "AI resume processing failed" });
+    res.status(500).json({ error: "AI is overwhelmed right now. Try again in a minute." });
   }
 };
 

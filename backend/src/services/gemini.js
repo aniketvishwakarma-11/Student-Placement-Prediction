@@ -14,7 +14,7 @@ You are a senior technical recruiter and ATS expert.
 Analyze the resume data below and return ONLY valid JSON — no markdown, no backticks, no explanation.
 
 Rules:
-- atsScore: number out of 100 based on skills, experience, projects, education, and formatting
+- atsScore: calculate the ats score of provided resume data, based on how well it matches the ideal criteria for a strong placement chance. Be strict and realistic in scoring.
 - overallFeedback: exactly 2 sentences. First sentence on the candidate's strongest suit. Second on the most critical gap.
 - sectionScores: score each section out of 10
 - strengths: pick the TOP 3 most impressive, specific strengths (not generic). Each must be 1 concise sentence.
@@ -66,7 +66,7 @@ ${JSON.stringify(resumeData)}
             sectionScores: { skills: 0, experience: 0, projects: 0, education: 0 },
             strengths: [],
             weaknesses: [],
-            suggestions: ["AI parsing failed — please retry."],
+            suggestions: ["AI is overwhelmed right now. Try again in a minute."],
             keywordsFound: [],
             keywordsMissing: [],
         };
