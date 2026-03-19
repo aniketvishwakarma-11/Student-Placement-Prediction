@@ -9,7 +9,7 @@ exports.analyzeResultWithAI = async (req, res) => {
     try {
         const resultData = req.body;
 
-        const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 
         const prompt = `
 You are a placement counselor analyzing a student's placement prediction result.
