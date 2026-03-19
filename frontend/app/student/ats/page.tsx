@@ -31,6 +31,7 @@ type AIAnalysis = {
     suggestions?: string[];
     keywordsFound?: string[];
     keywordsMissing?: string[];
+    model?: string; // Track which AI model was used (cloudflare or gemini)
 };
 
 
@@ -259,6 +260,11 @@ export default function ATSPage() {
                                 <span className="text-lg">✨</span>
                                 <h2 className="text-lg font-semibold text-violet-700">AI-Powered Analysis</h2>
                                 <span className="text-xs bg-violet-100 text-violet-600 px-2 py-0.5 rounded-full font-medium">More Accurate</span>
+                                {aiResult.model && (
+                                    <span className="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full font-medium capitalize">
+                                        {aiResult.model}
+                                    </span>
+                                )}
                             </div>
                             <button onClick={() => setAiResult(null)} className="text-slate-400 hover:text-slate-600 text-sm">✕ Dismiss</button>
                         </div>

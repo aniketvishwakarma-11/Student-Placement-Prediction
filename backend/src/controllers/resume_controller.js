@@ -3,7 +3,7 @@
 const axios = require("axios");
 const FormData = require("form-data");
 const ResumeProfile = require("../models/ResumeProfile");
-const { analyzeResumeWithAI } = require("../services/gemini");
+const { orchestrateAnalyzeResume } = require("../services/aiOrchestrator");
 
 // ─── ML PATH (existing) ───────────────────────────────────────────────────────
 exports.uploadResume = async (req, res) => {
@@ -46,7 +46,7 @@ exports.uploadResume = async (req, res) => {
 // ─── AI PATH (new — Affinda + Gemini, no DB save) ────────────────────────────
 exports.uploadResumeWithAI = async (req, res) => {
   try {
-    const file = req.file; // expects multer single("file")
+    const file = req.file; 
 
     if (!file) {
       return res.status(400).json({ error: "No file uploaded" });
@@ -91,12 +91,13 @@ exports.uploadResumeWithAI = async (req, res) => {
       (data.project || []).map((p) => p.raw).join(" "),
     ].join("\n");
 
-    // 3. Call Gemini
-    const aiResult = await analyzeResumeWithAI({
+    // 3. Call AI (Cloudflare with Gemini fallback)
+    const { result: aiResult, model } = await orchestrateAnalyzeResume({
       text: extractedText,
       name: data.candidateName?.raw,
       education: data.education,
     });
+    console.log(`[Resume Controller] Analysis completed using: ${model}`);
 
     // 4. Return — intentionally not saved to DB
     res.json({
@@ -107,7 +108,10 @@ exports.uploadResumeWithAI = async (req, res) => {
         phone: data.phoneNumber?.[0]?.raw,
         location: data.location?.raw,
       },
-      aiAnalysis: aiResult,
+      aiAnalysis: {
+        ...aiResult,
+        model: model, // Include which model was used
+      },
     });
 
   } catch (error) {

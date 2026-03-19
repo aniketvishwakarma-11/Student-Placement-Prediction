@@ -13,6 +13,7 @@ type AIAnalysis = {
   biggestRisk: string;
   quickWins: string[];
   timelineEstimate: string;
+  model?: string; // Track which AI model was used (cloudflare or gemini)
 };
 
 type ChatMessage = {
@@ -451,11 +452,21 @@ export default function ResultClient() {
         <div className="bg-white rounded-xl shadow p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-lg font-semibold text-slate-800">
-                ✨ AI Analysis
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-semibold text-slate-800">
+                  ✨ AI Analysis
+                </h3>
+                {aiAnalysis?.model && (
+                  <span className="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full font-medium capitalize">
+                    {aiAnalysis.model}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Powered by Gemini — deeper insight into your result
+                {aiAnalysis?.model 
+                  ? `Powered by ${aiAnalysis.model === 'cloudflare' ? 'Cloudflare Workers AI' : 'Gemini'} — deeper insight into your result`
+                  : "Powered by AI — deeper insight into your result"
+                }
               </p>
             </div>
             {!aiAnalysis && (
@@ -637,7 +648,7 @@ export default function ResultClient() {
           <div className="flex items-center justify-between px-4 py-3 border-b bg-indigo-600 rounded-t-2xl">
             <div>
               <p className="text-white font-semibold text-sm">
-                AI Placement Counselor
+                PlacementGPT
               </p>
               <p className="text-indigo-200 text-xs">
                 Ask anything about your result
