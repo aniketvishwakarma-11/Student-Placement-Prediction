@@ -297,35 +297,85 @@ export default function StudentProfile() {
         )}
 
         {/* Resume Upload — always visible, highlighted if profile is saved */}
-        <div className={`border-t border-slate-200 mt-10 pt-6 ${profileSaved ? "ring-2 ring-indigo-400 rounded-xl p-5" : ""}`}>
-          <h2 className="text-lg font-semibold text-slate-800 mb-1">Resume Upload</h2>
+        <div className={`border-t border-slate-200 mt-10 pt-6 ${profileSaved ? "ring-2 ring-indigo-400 rounded-xl p-5 bg-indigo-50" : ""}`}>
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-lg font-semibold text-slate-800">Resume Upload</h2>
+            <span className="text-xs font-medium px-2.5 py-1 bg-amber-100 text-amber-700 rounded-full">Optional</span>
+          </div>
+          
           {profileSaved && !resumeUploaded && (
-            <p className="text-indigo-600 text-sm font-medium mb-3">⬆ Profile saved! Now upload your resume to continue.</p>
+            <p className="text-indigo-600 text-sm font-medium mb-3">⬆ Profile saved! Now you can upload your resume to enhance predictions.</p>
           )}
-          <p className="text-sm text-slate-500 mb-4">Upload your resume to automatically analyze your profile.</p>
+          
+          <p className="text-sm text-slate-600 mb-4">
+            📄 Share your resume (PDF) and we'll analyze it to boost your profile predictions with AI insights.
+          </p>
 
           {resumeUploaded ? (
-            <div className="flex items-center gap-2 text-green-700 bg-green-50 p-3 rounded-lg">
-              <span>✓</span>
-              <span className="text-sm font-medium">Resume uploaded successfully!</span>
+            <div className="flex items-center gap-3 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 p-4 rounded-xl">
+              <div className="text-2xl">✓</div>
+              <div>
+                <p className="text-sm font-medium text-green-700">Resume uploaded successfully!</p>
+                {resumeFile && <p className="text-xs text-green-600 mt-0.5">{resumeFile.name}</p>}
+              </div>
             </div>
           ) : (
             <>
-              <input type="file" accept=".pdf" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} className="w-full mb-4" />
+              <div className="mb-4">
+                <label className="flex items-center justify-center w-full px-4 py-8 border-2 border-dashed border-indigo-300 rounded-xl cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 transition duration-200 bg-slate-50">
+                  <div className="text-center">
+                    <div className="text-3xl mb-2">📎</div>
+                    <p className="text-sm font-medium text-slate-700">Click to select your PDF resume</p>
+                    <p className="text-xs text-slate-500 mt-1">or drag and drop</p>
+                  </div>
+                  <input 
+                    type="file" 
+                    accept=".pdf" 
+                    onChange={(e) => setResumeFile(e.target.files?.[0] || null)} 
+                    className="hidden" 
+                  />
+                </label>
+                
+                {resumeFile && (
+                  <div className="mt-3 flex items-center justify-between bg-blue-50 border border-blue-200 p-3 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">📄</span>
+                      <div>
+                        <p className="text-sm font-medium text-slate-800">{resumeFile.name}</p>
+                        <p className="text-xs text-slate-500">{(resumeFile.size / 1024).toFixed(2)} KB</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setResumeFile(null)}
+                      className="text-xs text-slate-500 hover:text-red-600 font-medium"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
                 onClick={handleResumeUpload}
                 disabled={!resumeFile || uploadingResume}
-                className="w-full bg-green-600 text-white py-2.5 rounded-lg hover:bg-green-700 disabled:opacity-50"
+                className="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 text-white py-3 rounded-xl font-medium hover:from-indigo-700 hover:to-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed transition duration-200 flex items-center justify-center gap-2"
               >
-                {uploadingResume ? "Uploading..." : "Upload & Analyze Resume"}
+                <span>{uploadingResume ? "⏳ Uploading..." : "🚀 Upload & Analyze Resume"}</span>
               </button>
             </>
           )}
+
+          {/* Creative Optional Note */}
+          <div className="mt-4 p-3 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-lg">
+            <p className="text-xs text-slate-700">
+              <span className="font-semibold text-purple-700">💡 Pro Tip:</span> While resume upload is optional, including it helps our AI model understand your professional background and can significantly improve prediction accuracy!
+            </p>
+          </div>
         </div>
 
         {error && <p className="text-red-500 mt-5 text-sm">{error}</p>}
 
-        {/* Save button — disabled until resume is uploaded */}
+        {/* Save button — always enabled since resume is optional */}
         <button
           onClick={handleSubmit}
           disabled={saving || !!sscError || !!hscError || !!diplomaError}
@@ -334,11 +384,7 @@ export default function StudentProfile() {
           {saving ? "Saving..." : "Save & Continue"}
         </button>
 
-        {/* ✅ Remove the "upload resume to enable saving" helper text entirely */}
-
-        {!resumeUploaded && !profileSaved && (
-          <p className="text-center text-slate-400 text-xs mt-2">Upload your resume to enable saving</p>
-        )}
+        <p className="text-center text-slate-400 text-xs mt-3">You can upload your resume anytime from your dashboard</p>
       </div>
     </div>
   );

@@ -59,17 +59,9 @@ ${JSON.stringify(resumeData)}
         return JSON.parse(response);
 
     } catch (error) {
-        console.error("Gemini Error:", error);
-        return {
-            atsScore: 0,
-            overallFeedback: "AI analysis failed. Please try again.",
-            sectionScores: { skills: 0, experience: 0, projects: 0, education: 0 },
-            strengths: [],
-            weaknesses: [],
-            suggestions: ["AI is overwhelmed right now. Try again in a minute."],
-            keywordsFound: [],
-            keywordsMissing: [],
-        };
+        console.error("Gemini Error:", error.message);
+        // ✅ THROW error so orchestrator can trigger Cloudflare fallback
+        throw new Error(`Gemini analysis failed: ${error.message}`);
     }
 }
 
