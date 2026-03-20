@@ -14,4 +14,14 @@ router.get(
   bi.getProbabilityDistribution
 );
 
+// ✅ PHASE 1 - 8 NEW ENDPOINTS
+router.get("/demographics-gender", auth, requireRole("tpo"), bi.getDemographicsGender);
+router.get("/demographics-hostel", auth, requireRole("tpo"), bi.getDemographicsHostel);
+router.get("/academic-distribution", auth, requireRole("tpo"), bi.getAcademicDistribution);
+router.get("/attendance-impact", auth, requireRole("tpo"), bi.getAttendanceImpact);
+router.get("/backlogs-impact", auth, requireRole("tpo"), bi.getBacklogsImpact);
+router.get("/stream-details/:stream", auth, requireRole("tpo"), bi.getStreamDetails);
+router.get("/interview-scores-distribution", auth, requireRole("tpo"), bi.getInterviewScoresDistribution);
+router.get("/timeline-advanced", auth, requireRole("tpo"), bi.getTimelineAdvanced);
+
 module.exports = router;

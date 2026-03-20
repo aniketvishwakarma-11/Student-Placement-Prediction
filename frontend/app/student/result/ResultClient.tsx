@@ -182,11 +182,11 @@ export default function ResultClient() {
   const skillAreas = academicOnly
     ? []
     : [
-      { name: "Aptitude", score: data.aptitudeScore },
-      { name: "Machine Test", score: data.machineTestScore },
-      { name: "Interview", score: data.mockInterviewScore },
+      { name: "Aptitude", score: data.aptitudeScore, maxScore: 30 },
+      { name: "Machine Test", score: data.machineTestScore, maxScore: 20 },
+      { name: "Interview", score: data.mockInterviewScore, maxScore: 100 },
     ];
-  skillAreas.sort((a, b) => a.score - b.score);
+  skillAreas.sort((a, b) => (a.score / a.maxScore) - (b.score / b.maxScore));
   const weakestSkill = skillAreas.length > 0 ? skillAreas[0].name : null;
 
   let actionPlan: string[] = [];
@@ -212,11 +212,11 @@ export default function ResultClient() {
   const skillScores = academicOnly
     ? []
     : [
-      { name: "Aptitude", score: data.aptitudeScore },
-      { name: "Machine Test", score: data.machineTestScore },
-      { name: "Interview", score: data.mockInterviewScore },
+      { name: "Aptitude", score: data.aptitudeScore, maxScore: 30 },
+      { name: "Machine Test", score: data.machineTestScore, maxScore: 20 },
+      { name: "Interview", score: data.mockInterviewScore, maxScore: 100 },
     ];
-  skillScores.sort((a, b) => a.score - b.score);
+  skillScores.sort((a, b) => (a.score / a.maxScore) - (b.score / b.maxScore));
   const weakestSkills = skillScores.slice(0, 2);
 
   const videos = academicOnly
