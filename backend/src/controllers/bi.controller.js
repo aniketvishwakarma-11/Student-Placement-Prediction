@@ -1,5 +1,6 @@
 const Prediction = require("../models/Prediction");
 const User = require("../models/User");
+const { clerkClient } = require("@clerk/clerk-sdk-node");
 
 /* ================================
    1️⃣ OVERVIEW API
@@ -346,16 +347,22 @@ exports.getStreamDetails = async (req, res) => {
 
     const predictions = await Prediction.find({ stream });
 
-    const totalStudents = predictions.length;
-    const placedStudents = predictions.filter((p) => p.result === "Placed").length;
-    const placementRate = totalStudents === 0 ? 0 : Math.round((placedStudents / totalStudents) * 100);
+    // Count distinct users (unique students)
+    const distinctUserIds = await Prediction.distinct("clerkUserId", { stream });
+    const totalStudents = distinctUserIds.length;
+    
+    // Total predictions made (can be > totalStudents since users can predict multiple times)
+    const totalPredictions = predictions.length;
+    
+    const placedPredictions = predictions.filter((p) => p.result === "Placed").length;
+    const placementRate = totalPredictions === 0 ? 0 : Math.round((placedPredictions / totalPredictions) * 100);
 
-    const avgCgpa = totalStudents === 0 ? 0 : (
-      predictions.reduce((sum, p) => sum + (p.cgpa || 0), 0) / totalStudents
+    const avgCgpa = totalPredictions === 0 ? 0 : (
+      predictions.reduce((sum, p) => sum + (p.cgpa || 0), 0) / totalPredictions
     ).toFixed(2);
 
-    const avgAttendance = totalStudents === 0 ? 0 : (
-      predictions.reduce((sum, p) => sum + (p.attendance || 0), 0) / totalStudents
+    const avgAttendance = totalPredictions === 0 ? 0 : (
+      predictions.reduce((sum, p) => sum + (p.attendance || 0), 0) / totalPredictions
     ).toFixed(2);
 
     // ==========================================
@@ -404,19 +411,49 @@ exports.getStreamDetails = async (req, res) => {
       .limit(10)
       .lean();
 
+    const topPerformerIds = [...new Set(topPerformers.map((p) => p.clerkUserId).filter(Boolean))];
+    const clerkUsers = await Promise.all(
+      topPerformerIds.map(async (clerkUserId) => {
+        try {
+          const clerkUser = await clerkClient.users.getUser(clerkUserId);
+          return [clerkUserId, clerkUser];
+        } catch (error) {
+          return [clerkUserId, null];
+        }
+      })
+    );
+    const clerkUserMap = new Map(clerkUsers);
+
+    const getDisplayName = (clerkUser, fallbackIndex) => {
+      if (!clerkUser) return `Student #${fallbackIndex + 1}`;
+
+      const fullName = [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ").trim();
+      if (fullName) return fullName;
+      if (clerkUser.username) return clerkUser.username;
+      const primaryEmail =
+        clerkUser.emailAddresses?.find(
+          (email) => email.id === clerkUser.primaryEmailAddressId
+        )?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress;
+      if (primaryEmail) return primaryEmail;
+
+      return `Student #${fallbackIndex + 1}`;
+    };
+
     // Calculate composite score for sorting
     const topPerformersWithScore = topPerformers.map((p, index) => {
+      const clampPercentage = (value) => Math.min(Math.max(value, 0), 100);
+      const normalizedCgpa = clampPercentage(((p.cgpa || 0) / 10) * 100);
+      const normalizedAptitude = clampPercentage(((p.aptitudeScore || 0) / 30) * 100);
+      const normalizedMachineTest = clampPercentage(((p.machineTestScore || 0) / 20) * 100);
+      const normalizedMockInterview = clampPercentage(p.mockInterviewScore || 0);
       const interviewAvg =
-        (((p.aptitudeScore || 0) +
-          (p.machineTestScore || 0) +
-          (p.mockInterviewScore || 0)) /
-          3) * 0.4;
-      const compositeScore = (p.cgpa || 0) * 0.6 + interviewAvg;
+        (normalizedAptitude + normalizedMachineTest + normalizedMockInterview) / 3;
+      const compositeScore = clampPercentage(normalizedCgpa * 0.6 + interviewAvg * 0.4);
       const probability = (p.probability || 0) * 100; // Convert to percentage (0-100)
       const placementChances =
         probability >= 50 ? "High Chances" : "Low Chances";
       return {
-        studentName: `Student #${index + 1}`,
+        studentName: getDisplayName(clerkUserMap.get(p.clerkUserId), index),
         clerkUserId: p.clerkUserId,
         cgpa: p.cgpa,
         aptitudeScore: p.aptitudeScore,
@@ -464,11 +501,26 @@ exports.getStreamDetails = async (req, res) => {
     const atRiskPlacementRate =
       atRiskCount === 0 ? 0 : Math.round((atRiskPlaced / atRiskCount) * 100);
 
+    // Risk analysis response now uses totalPredictions context
+    const distinctAtRiskUsers = new Set(atRiskStudents.map(s => s.clerkUserId)).size;
+
+    const latestStudentPredictionStages = [
+      { $match: { stream } },
+      { $sort: { clerkUserId: 1, createdAt: -1 } },
+      {
+        $group: {
+          _id: "$clerkUserId",
+          latestPrediction: { $first: "$$ROOT" },
+        },
+      },
+      { $replaceRoot: { newRoot: "$latestPrediction" } },
+    ];
+
     // ==========================================
     // 4️⃣ ACADEMIC DISTRIBUTION BY CGPA RANGE
     // ==========================================
     const academicDistribution = await Prediction.aggregate([
-      { $match: { stream } },
+      ...latestStudentPredictionStages,
       {
         $group: {
           _id: {
@@ -528,7 +580,7 @@ exports.getStreamDetails = async (req, res) => {
     // 5️⃣ ATTENDANCE IMPACT DISTRIBUTION
     // ==========================================
     const attendanceDistribution = await Prediction.aggregate([
-      { $match: { stream } },
+      ...latestStudentPredictionStages,
       {
         $group: {
           _id: {
@@ -582,7 +634,7 @@ exports.getStreamDetails = async (req, res) => {
     // 6️⃣ BACKLOGS IMPACT
     // ==========================================
     const backlogsImpact = await Prediction.aggregate([
-      { $match: { stream } },
+      ...latestStudentPredictionStages,
       {
         $group: {
           _id: { $gt: ["$historyOfBacklogs", 0] },
@@ -631,8 +683,9 @@ exports.getStreamDetails = async (req, res) => {
     res.json({
       streamMetrics: {
         stream,
-        total: totalStudents,
-        placed: placedStudents,
+        totalStudents,
+        totalPredictions,
+        placedPredictions,
         placementRate,
         avgCgpa: parseFloat(avgCgpa),
         avgAttendance: parseFloat(avgAttendance),
@@ -653,7 +706,8 @@ exports.getStreamDetails = async (req, res) => {
         atRiskCount,
         atRiskPlaced,
         atRiskPlacementRate,
-        totalStudents,
+        totalPredictions,
+        distinctAtRiskUsers,
       },
       academicDistribution,
       attendanceDistribution,

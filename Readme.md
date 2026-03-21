@@ -28,14 +28,20 @@ This project combines:
 
 ### 👨‍🎓 Student Features
 - Secure login using **Clerk Authentication**
-- **Resume Upload & Analysis**
-  - Upload resume in PDF/DOC format
-  - AI-powered resume analysis using **Gemini AI**
-  - Automatic extraction of skills, projects, and internships
-  - **ATS Score** calculation (0-100)
-  - Detailed feedback on strengths and weaknesses
-  - Actionable suggestions for resume improvement
-  - Missing keywords identification
+- **Resume Upload & Analysis (Two Pathways)**
+  - **ML-Based Path**: Upload resume for ML model analysis
+  - **AI-Based Path**: Upload resume for intelligent AI analysis using **Gemini AI** (with Cloudflare fallback)
+    - Powered by **Affinda Resume Parser** + AI orchestrator
+    - Automatic extraction of skills, projects, education, and internships
+    - **ATS Score** calculation (0-100 scale, strict and realistic)
+    - Section-wise scores (Skills, Experience, Projects, Education)
+    - Detailed feedback on strengths and weaknesses
+    - Top 4 highest-impact, actionable suggestions
+    - Keywords analysis (found and missing high-value ATS keywords)
+    - Realtime model selection (Gemini or Cloudflare with automatic fallback)
+- **Two Prediction Modes**:
+  - **Standard Prediction**: Using academic + test data
+  - **Resume-Based Prediction**: Using extracted resume data combined with assessment scores
 - Placement prediction based on:
   - Resume data (skills, projects, internships)
   - SSC & HSC Percentage
@@ -45,11 +51,25 @@ This project combines:
   - Aptitude Score
   - Machine Test Score
   - Mock Interview Score
+- **AI-Powered Result Analysis**
+  - Intelligent verdict on placement chances
+  - Key factors explaining the prediction
+  - Biggest risk identification
+  - Quick wins (30-day actionable items)
+  - Realistic timeline estimate
+  - Handles cases with missing assessment data gracefully
+- **Contextual Chat Interface**
+  - Ask follow-up questions about your prediction
+  - Get personalized placement counselor responses
+  - Chat history persists during session
+  - Powered by AI orchestrator with fallback support
 - **Placement Probability Trend Graph**
 - Prediction history with date & time
-- Downloadable **PDF placement report**
+- Downloadable **PDF placement report** with AI analysis
 - Personalized improvement recommendations
-- Learning video recommendations when scores are low
+- Learning video recommendations by score level
+  - Aptitude, Machine Test, and Interview videos (Beginner/Intermediate/Advanced)
+  - YouTube integration with categorized resources
 
 ### 📊 Visualization
 - Interactive **line graph** for prediction history
@@ -74,9 +94,14 @@ This project combines:
 - **MongoDB**
 - **JWT Authentication**
 - **Multer** (file upload)
-- **Gemini AI** (resume analysis)
-- **Affinda API** (resume parsing)
+- **AI Integrations**:
+  - **Google Gemini AI 2.5** (primary AI model for analysis & chat)
+  - **Cloudflare Workers AI** (fallback AI with Mistral-7B model)
+  - **AI Orchestrator** (intelligent fallback system)
+  - **Affinda Resume Parser API** (resume parsing & extraction)
+- **Clerk Authentication** (for JWT validation)
 - REST APIs
+- Intelligent error handling and graceful fallback mechanisms
 
 ### Machine Learning
 - **Python**
@@ -93,25 +118,28 @@ Student-Placement-Prediction/
 │
 ├── backend/                     # Backend APIs & database logic
 │   ├── controllers/
-│   │   ├── predict.controller.js
-│   │   ├── predict_ai.controller.js
-│   │   ├── resume_controller.js       # Resume upload & analysis
+│   │   ├── predict.controller.js              # Placement prediction logic
+│   │   ├── predict_ai.controller.js           # AI analysis & chat (NEW)
+│   │   ├── resume_controller.js               # Resume upload (ML & AI paths)
 │   │   ├── profile.controller.js
 │   │   └── bi.controller.js
 │   ├── models/
 │   │   ├── User.js
 │   │   ├── Prediction.js
-│   │   └── ResumeProfile.js           # Resume profile storage
+│   │   └── ResumeProfile.js                   # Resume profile storage
 │   ├── routes/
-│   │   ├── predict.routes.js
-│   │   ├── resume.routes.js           # Resume endpoints
+│   │   ├── predict.routes.js                  # Now includes AI endpoints
+│   │   ├── resume.routes.js                   # ML & AI upload endpoints
+│   │   ├── ai.js                              # AI routes (NEW)
 │   │   └── ...
 │   ├── services/
-│   │   └── gemini.js                  # Gemini AI integration
+│   │   ├── aiOrchestrator.js                  # AI fallback orchestration (NEW)
+│   │   ├── cloudflare.js                      # Cloudflare AI integration (NEW)
+│   │   └── gemini.js                          # Gemini AI integration
 │   ├── middleware/
 │   │   ├── auth.js
 │   │   ├── role.js
-│   │   └── upload.js                  # File upload handling
+│   │   └── upload.js                          # File upload handling
 │   ├── config/
 │   └── server.js
 │
@@ -120,13 +148,15 @@ Student-Placement-Prediction/
 │   │   ├── student/
 │   │   │   ├── dashboard/
 │   │   │   ├── predict/
-│   │   │   ├── predict-resume/       # Resume-based prediction
+│   │   │   ├── predict-resume/                # Resume-based prediction (NEW)
 │   │   │   ├── profile/
-│   │   │   ├── ats/                  # ATS score dashboard
+│   │   │   ├── ats/
 │   │   │   └── result/
+│   │   │       ├── page.tsx
+│   │   │       └── ResultClient.tsx           # AI analysis & chat UI (UPDATED)
 │   │   └── (auth)/
 │   ├── components/
-│   │   ├── ResumeUploadModal.tsx     # Resume upload component
+│   │   ├── ResumeUploadModal.tsx              # Resume upload modal
 │   │   └── PredictionHistoryChart.tsx
 │   ├── lib/
 │   ├── redux/
@@ -134,7 +164,7 @@ Student-Placement-Prediction/
 │   └── package.json
 │
 ├── ml/                          # Machine Learning model
-│   ├── training/
+│   ├── training scripts
 │   ├── model.pkl
 │   └── predict.py
 │
@@ -146,56 +176,113 @@ Student-Placement-Prediction/
 
 ---
 
+## 🤖 AI Orchestration System (Smart Fallback)
 
-## 📊 Placement Probability Logic (Overview)
+The system implements an **intelligent AI orchestrator** that ensures reliability through automatic fallback:
 
-- Inputs are normalized
-- ML model predicts a probability score
-- Probability is converted to percentage
-- Threshold logic determines:
-  - **Placed**
-  - **Not Placed**
-- Weak areas trigger:
-  - Improvement suggestions
-  - Learning video recommendations
+### How It Works
+```
+User Request
+    ↓
+Try Gemini AI (Primary - Free tier: 15 RPM)
+    ├─→ Success ✓ → Return result + "gemini" tag
+    ├─→ Failure ↓
+Try Cloudflare Workers AI (Fallback - Free tier: 10k req/day)
+    ├─→ Success ✓ → Return result + "cloudflare" tag
+    ├─→ Failure ↓
+Return Error (with helpful retry message)
+```
+
+### AI Models Used
+- **Gemini 2.5 Flash Lite**: Primary model, optimized for creative & analytical tasks
+- **Cloudflare Mistral-7B**: Fallback model, running on edge infrastructure
+
+### When Which Model Is Used
+- **Result Analysis**: Determines placement prediction explanation
+- **Resume Analysis**: Calculates ATS score and provides feedback
+- **Contextual Chat**: Answers follow-up questions about predictions
+- **Model Logging**: Every response includes which model was used for debugging
+
+---
+
+## 📊 Placement Probability Logic (Enhanced)
+
+- Inputs are normalized and processed
+- ML model predicts base probability score
+- AI orchestrator explains the prediction with:
+  - Honest verdict on placement chances
+  - Specific factors influencing the score
+  - Biggest risk factor identification
+  - 30-day quick wins list
+  - Realistic timeline to be placement-ready
+- Special handling for missing data (zero scores on assessments)
+- PDF report includes AI-generated insights
 
 ---
 
 ## 📄 Resume Analysis & ATS Score
 
-### Features
-- **Resume Upload**: Students can upload resumes in PDF or DOC format
-- **AI-Powered Analysis**: Uses **Google Gemini AI** for intelligent resume parsing
-- **ATS Score Calculation**: Automatically calculates ATS (Applicant Tracking System) score (0-100)
-- **Profile Extraction**: Extracts:
-  - Skills & technical competencies
-  - Projects & achievements
-  - Number of internships
-  - Educational qualifications (SSC, HSC, CGPA)
-  - Stream/specialization
+### Two Upload Pathways
 
-### Analysis Report Includes
-- **Overall ATS Score** (0-100 scale)
-- **Section-wise Scores** (Skills, Experience, Projects, Education)
-- **Strengths**: Top 3 impressive aspects of the resume
-- **Weaknesses**: Top 3 critical gaps or red flags
-- **Actionable Suggestions**: Top 4 highest-impact improvements
-- **Keywords Found**: Strong ATS keywords already present
-- **Missing Keywords**: High-value keywords that would boost the score
+#### Path 1: ML-Based Analysis
+- Endpoint: `POST /api/resume/upload`
+- Uses custom ML model for resume scoring
+- Results saved to database
+- Uses your existing ML service
+
+#### Path 2: AI-Based Analysis (Smart)
+- Endpoint: `POST /api/resume/upload-ai`
+- Uses **Affinda Resume Parser** + **AI Orchestrator** for analysis
+- Temporary analysis (not saved to DB for privacy)
+- Provides comprehensive AI-powered insights
+
+### AI Analysis Report Includes
+- **ATS Score** (0-100): Realistic, strict scoring based on placement criteria
+- **Section Scores** (out of 10): Skills, Experience, Projects, Education
+- **Top 3 Strengths**: Specific, impressive aspects of the resume
+- **Top 3 Weaknesses**: Critical gaps and red flags
+- **Top 4 Suggestions**: Highest-impact, specific improvements (no generic advice)
+- **Keywords Analysis**:
+  - Found: Strong ATS keywords already present
+  - Missing: High-value keywords to add for boost
+- **Overall Feedback**: 2-sentence summary of strongest & weakest areas
 
 ### Resume-Based Prediction
 - Students can predict placement probability on resume alone
-- Combines extracted resume data with historical benchmarks
+- Combines extracted resume data with assessment scores
 - Provides targeted recommendations to improve placement chances
+
+---
+
+## 💬 Contextual Chat Feature
+
+Students can have a natural conversation with an AI placement counselor:
+- Ask questions about their prediction
+- Request specific improvement strategies
+- Discuss next steps and timeline
+- Chat history maintains context within session
+- Powered by AI orchestrator with fallback support
+
+---
+
+## 🎥 Video Recommendations
+
+Automatically curated learning resources based on assessment scores:
+- **Aptitude Videos**: 3 difficulty levels (Beginner 0-10, Intermediate 11-20, Advanced 21-30)
+- **Machine Test Videos**: 3 difficulty levels (DSA to Advanced Coding)
+- **Interview Videos**: 3 difficulty levels (HR to Advanced Mock Interview)
+- **YouTube Integration**: Direct links to placement preparation channels
 
 ---
 
 ## 📄 PDF Report Includes
 
-- Placement probability
-- Prediction explanation
-- Improvement recommendations
-- Learning resources
+- Placement probability with AI analysis
+- AI-generated prediction explanation
+- 30-day quick wins for improvement
+- Biggest risk factors identified by AI
+- Realistic timeline estimate
+- Learning resource recommendations
 - Date & time of prediction
 
 ---
@@ -224,29 +311,68 @@ npm run dev
 
 ### 4️⃣ Environment Variables
 
-Create `.env` files using `.env.example` in both **frontend** and **backend** directories.
+Create `.env` files in both **frontend** and **backend** directories.
 
-**Frontend .env file should include:**
-- Clerk API Keys
-- Backend API URL
+#### Backend `.env` file:
+```env
+# ─── Server Configuration ───
+PORT=5000
+NODE_ENV=development
 
-**Backend .env file should include:**
-- MongoDB connection string
-- Clerk API Keys
-- Gemini API Key
-- ML Service URL
-- Affinda API Key (for resume parsing)
-C
+# ─── Authentication (Clerk) ───
+CLERK_SECRET_KEY=your_clerk_secret_key
+
+# ─── Database (MongoDB) ───
+MONGODB_URI=your_mongodb_connection_string
+
+# ─── Primary AI (Google Gemini) ───
+GEMINI_API_KEY=your_gemini_api_key
+
+# ─── Fallback AI (Cloudflare Workers) ───
+CLOUDFLARE_ACCOUNT_ID=your_cloudflare_account_id
+CLOUDFLARE_API_TOKEN=your_cloudflare_api_token
+
+# ─── Resume Parsing (Affinda) ───
+AFFINDA_API_KEY=your_affinda_api_key
+AFFINDA_WORKSPACE_ID=your_affinda_workspace_id
+AFFINDA_DOCUMENT_TYPE_ID=resume
+
+# ─── ML Service ───
+ML_SERVICE_URL=http://localhost:5000
+
+# ─── Frontend ───
+FRONTEND_URL=http://localhost:3000
+```
+
+#### Frontend `.env.local` file:
+```env
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+CLERK_SECRET_KEY=your_clerk_secret_key
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+```
+
+### 5️⃣ Get API Keys
+
+1. **Clerk**: https://dashboard.clerk.com
+2. **Google Gemini**: https://makersuite.google.com/app/apikey
+3. **Cloudflare**: https://dash.cloudflare.com/ (Account ID & API Token)
+4. **Affinda**: https://api.affinda.com (Resume Parser)
+5. **MongoDB**: https://www.mongodb.com/cloud/atlas
+
+---
+
+
 ## 🎯 Future Enhancements
 
-- Admin dashboard for analytics
-- Real-time ML predictions via API
-- College-wise placement analytics
+- Admin dashboard for placement analytics
+- Real-time ML predictions via streaming API
+- College-wise and stream-wise placement statistics
 - Company-specific prediction models
-- Resume improvement suggestions with AI
-- Industry-specific resume templates
-- One-click resume enhancement feature
-- Placement preparation roadmap generator
+- Interview preparation roadmap generator
+- Auto-generated resume optimization suggestions
+- Placement mock test platform integration
+- Email notifications for prediction updates
+- Resume improvement checklist with real-time scoring
 
 ---
 
