@@ -9,6 +9,60 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
  * Logs which model was used and any failures
  */
 
+// ─── URL VALIDATION UTILITY ──────────────────────────────────────────────────
+/**
+ * Validates and fixes resource links
+ * Ensures all links are valid HTTP/HTTPS URLs
+ */
+const validateAndFixLink = (link) => {
+    if (!link || typeof link !== 'string') return null;
+    
+    link = link.trim();
+    
+    // Check if it's already a valid URL
+    try {
+        new URL(link);
+        return link;
+    } catch (e) {
+        // Not a valid URL
+    }
+    
+    // If it doesn't start with http:// or https://, try to fix it
+    if (!link.startsWith('http://') && !link.startsWith('https://')) {
+        // If it looks like a domain, add https://
+        if (link.includes('.') && !link.includes(' ')) {
+            return `https://${link}`;
+        }
+        // Otherwise it's invalid
+        return null;
+    }
+    
+    return link;
+};
+
+/**
+ * Validates and sanitizes resources from AI response
+ */
+const sanitizeResources = (resources) => {
+    if (!Array.isArray(resources)) return [];
+    
+    return resources.map(category => ({
+        category: category.category || 'Resources',
+        resources: (Array.isArray(category.resources) ? category.resources : [])
+            .filter(resource => resource && resource.title)
+            .map(resource => ({
+                type: resource.type || 'other',
+                title: resource.title || '',
+                description: resource.description || '',
+                platform: resource.platform || '',
+                link: validateAndFixLink(resource.link),
+                duration: resource.duration || '',
+            }))
+            .filter(resource => resource.link) // Only keep resources with valid links
+    }))
+    .filter(category => category.resources.length > 0); // Only keep categories with resources
+};
+
 // ─── Result Analysis Orchestration ───────────────────────────────────────────
 exports.orchestrateAnalyzeResult = async (resultData) => {
     console.log("[AI Orchestrator] Starting result analysis...");
@@ -204,6 +258,19 @@ Generate a comprehensive list of learning resources organized by multiple catego
 
 Return ONLY valid JSON, no markdown, no backticks, no explanations.
 
+⚠️ CRITICAL - LINK REQUIREMENTS:
+- ALL links MUST be real, working, publicly available URLs
+- ONLY include links that you are CERTAIN exist and are accessible
+- NEVER use placeholder URLs, example domains, or generic links
+- NEVER include links to non-existent pages
+- All links MUST start with https:// or http://
+- Verify each link before including it:
+  * For official company websites: use the actual company URL + career/resources path
+  * For well-known platforms (YouTube, Coursera, LinkedIn Learning, etc.): use their main search or category pages
+  * For specific articles/videos: only include if you know the exact, real URL
+- If you're unsure about a link's availability, DO NOT include it
+- Rather than guessing, prefer linking to homepage of reputable platforms when specific links are uncertain
+
 JSON format:
 {
   "resources": [
@@ -215,7 +282,7 @@ JSON format:
           "title": "Resource Title",
           "description": "Brief description of what you'll learn",
           "platform": "YouTube/Coursera/Medium/Company Website/etc",
-          "link": "https://link-to-resource.com",
+          "link": "https://real-existing-url.com/actual-path",
           "duration": "2-3 hours", "3 weeks", or "ongoing"
         }
       ]
@@ -233,10 +300,13 @@ REQUIRED CATEGORIES (minimum 5-6):
 
 QUALITY GUIDELINES:
 - Each category should have 2-3 high-quality, verified resources
+- ONLY include links to real, working, publicly accessible resources
 - Prioritize official company resources (blogs, documentation, career pages) when available
 - Include mix of free and premium content
 - Make titles and descriptions specific to ${companyData.companyName} where possible
 - Resources should help close any gaps in the student's current skills: ${companyData.studentProfile?.skills?.join(", ") || "general preparation"}
+- EVERY link must be real and working - not placeholder, not example URLs
+- If unsure about link availability, omit it rather than guess
 `;
 
         const geminiResult = await model.generateContent(prompt);
@@ -249,7 +319,8 @@ QUALITY GUIDELINES:
 
         const result = JSON.parse(response);
         console.log("[AI Orchestrator] ✓ Gemini resource generation succeeded");
-        return { resources: result.resources || [], model: "gemini" };
+        const sanitized = sanitizeResources(result.resources || []);
+        return { resources: sanitized, model: "gemini" };
     } catch (geminiError) {
         console.warn("[AI Orchestrator] Gemini resource generation failed:", geminiError.message);
 
@@ -259,11 +330,12 @@ QUALITY GUIDELINES:
             const reply = await chatWithCloudflare(
                 "You are an expert career counselor.",
                 [],
-                `Generate learning resources for a student preparing for ${companyData.companyName} in JSON format with categories and resources array.`
+                `Generate learning resources for a student preparing for ${companyData.companyName} in JSON format with categories and resources array. IMPORTANT: Only include real, working, publicly available URLs that actually exist. Do not use placeholder or example links. Every link must start with https:// or http:// and be verified as real. Return only valid JSON.`
             );
             const result = JSON.parse(reply);
             console.log("[AI Orchestrator] ✓ Cloudflare fallback succeeded");
-            return { resources: result.resources || [], model: "cloudflare" };
+            const sanitized = sanitizeResources(result.resources || []);
+            return { resources: sanitized, model: "cloudflare" };
         } catch (cloudflareError) {
             console.error("[AI Orchestrator] Both Gemini and Cloudflare failed:", cloudflareError.message);
             
@@ -278,8 +350,37 @@ QUALITY GUIDELINES:
                                 title: "TypeScript Fundamentals",
                                 description: "Master TypeScript for modern development",
                                 platform: "Udemy",
-                                link: "https://udemy.com",
+                                link: "https://www.udemy.com/topic/typescript/",
                                 duration: "4-5 hours",
+                            },
+                            {
+                                type: "documentation",
+                                title: "TypeScript Official Documentation",
+                                description: "Official TypeScript handbook and documentation",
+                                platform: "TypeScript Official",
+                                link: "https://www.typescriptlang.org/docs/",
+                                duration: "ongoing",
+                            },
+                        ],
+                    },
+                    {
+                        category: "Interview Preparation",
+                        resources: [
+                            {
+                                type: "article",
+                                title: "Coding Interview Preparation",
+                                description: "Common coding interview questions and solutions",
+                                platform: "LeetCode",
+                                link: "https://leetcode.com/",
+                                duration: "8+ weeks",
+                            },
+                            {
+                                type: "video",
+                                title: "System Design Interview Prep",
+                                description: "Learn system design patterns for interviews",
+                                platform: "YouTube",
+                                link: "https://www.youtube.com/results?search_query=system+design+interview",
+                                duration: "3-4 weeks",
                             },
                         ],
                     },
