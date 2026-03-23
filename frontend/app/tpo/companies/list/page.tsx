@@ -345,6 +345,11 @@ function CompanyCard({
         </p>
       )}
 
+      {/* Eligible Students */}
+      <p className="text-xs text-slate-600 mb-2">
+        👨‍🎓 {company.eligibleStudentCount} eligible student{company.eligibleStudentCount !== 1 ? 's' : ''}
+      </p>
+
       {/* Status Badge */}
       <div className="mb-3">
         <span
