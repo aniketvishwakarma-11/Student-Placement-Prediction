@@ -24,6 +24,7 @@ app.use("/api/predict", require("./routes/predict.routes"));
 app.use("/api/bi", require("./routes/bi.routes"));
 app.use("/api/resume", resumeRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/company", require("./routes/company.routes"));
 
 
 app.get("/api/protected", authMiddleware, (req, res) => {

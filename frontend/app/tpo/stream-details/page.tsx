@@ -161,7 +161,7 @@ export default function StreamDetails() {
       const csvData = [
         // Metrics
         ["Stream Details Report", selectedStream],
-        ["Generated on", new Date().toLocaleDateString()],
+        ["Generated on", new Date().toLocaleDateString('en-GB')],
         [],
         ["STREAM METRICS"],
         ["Total Students", streamMetrics.totalStudents],

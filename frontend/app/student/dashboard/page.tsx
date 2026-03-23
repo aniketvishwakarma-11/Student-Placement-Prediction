@@ -13,12 +13,20 @@ type Prediction = {
   createdAt: string;
 };
 
+type Company = {
+  _id: string;
+  name: string;
+  visitDate: string;
+  salary: number | null;
+};
+
 export default function StudentDashboard() {
   const router = useRouter();
   const { isLoaded, userId, getToken } = useAuth();
   const { signOut } = useClerk();
 
   const [predictions, setPredictions] = useState<Prediction[]>([]);
+  const [opportunities, setOpportunities] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -69,6 +77,31 @@ export default function StudentDashboard() {
         });
 
         setPredictions(predRes.data);
+
+        /* ============================
+           3️⃣ FETCH ELIGIBLE OPPORTUNITIES
+        ============================ */
+        try {
+          const oppRes = await api.get("/company/eligible/list", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          // Sort by visit date and take first 3
+          const sorted = oppRes.data
+            .sort(
+              (a: any, b: any) =>
+                new Date(a.visitDate).getTime() -
+                new Date(b.visitDate).getTime()
+            )
+            .slice(0, 3);
+
+          setOpportunities(sorted);
+        } catch (error) {
+          console.warn("Failed to fetch opportunities:", error);
+          setOpportunities([]);
+        }
       } catch (error) {
         console.error("STUDENT DASHBOARD ERROR:", error);
         router.replace("/unauthorized");
@@ -99,18 +132,9 @@ export default function StudentDashboard() {
       <div className="min-h-screen bg-slate-50 p-8">
         <div className="max-w-6xl mx-auto">
 
-          <div className="flex justify-between items-center mb-8">
-            <h1 className="text-2xl font-semibold">
-              Student Dashboard
-            </h1>
-
-            <button
-              onClick={() => signOut(() => router.push("/sign-in"))}
-              className="border border-slate-300 text-slate-700 px-5 py-2 rounded-lg hover:bg-slate-100 transition"
-            >
-              Logout
-            </button>
-          </div>
+          <h1 className="text-3xl font-semibold mb-8">
+            Student Dashboard
+          </h1>
 
           <div className="bg-white rounded-xl shadow p-10 text-center">
             <p className="text-slate-500 mb-4">
@@ -140,7 +164,7 @@ export default function StudentDashboard() {
 
       return {
         index,
-        date: d.toLocaleDateString(),
+        date: d.toLocaleDateString('en-GB'),
         time: d.toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
@@ -156,56 +180,10 @@ export default function StudentDashboard() {
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-6xl mx-auto">
 
-        {/* HEADER */}
-        {/* HEADER — replace existing header div */}
-        {/* HEADER */}
-        <div className="sticky top-0 z-50 bg-slate-50/95 backdrop-blur border-b mb-6">
-          <div className="max-w-6xl mx-auto px-2 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-
-            <h1 className="text-lg sm:text-2xl font-semibold">
-              Student Dashboard
-            </h1>
-
-            <div className="flex flex-wrap gap-2 justify-start sm:justify-end">
-
-              <button
-                onClick={() => router.push("/student/ats")}
-                className="border border-indigo-300 text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg hover:bg-indigo-100 text-xs sm:text-sm"
-              >
-                ATS Score
-              </button>
-
-              <button
-                onClick={() => router.push("/student/predict-resume")}
-                className="border border-purple-300 text-purple-700 bg-purple-50 px-3 py-2 rounded-lg hover:bg-purple-100 text-xs sm:text-sm"
-              >
-                Resume Predict
-              </button>
-
-              <button
-                onClick={() => router.push("/contactUs")}
-                className="border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-100 text-xs sm:text-sm"
-              >
-                Contact
-              </button>
-
-              <button
-                onClick={() => router.push("/student/predict")}
-                className="bg-indigo-600 text-white px-3 py-2 rounded-lg hover:bg-indigo-700 text-xs sm:text-sm"
-              >
-                New
-              </button>
-
-              <button
-                onClick={() => signOut(() => router.push("/sign-in"))}
-                className="border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-100 text-xs sm:text-sm"
-              >
-                Logout
-              </button>
-
-            </div>
-          </div>
-        </div>
+        {/* TITLE */}
+        <h1 className="text-3xl font-semibold mb-8">
+          Student Dashboard
+        </h1>
         {/* CHART */}
         <div className="bg-white p-6 rounded-xl shadow mb-8">
           <h2 className="text-lg font-semibold mb-4">
@@ -214,6 +192,42 @@ export default function StudentDashboard() {
 
           <PredictionHistoryChart data={chartData} />
         </div>
+
+        {/* ✨ OPPORTUNITIES BANNER */}
+        {opportunities.length > 0 && (
+          <div className="mb-8 bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-300 rounded-xl p-6 shadow-md">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-emerald-900 mb-2">
+                  🎯 {opportunities.length} Upcoming Opportunit{opportunities.length !== 1 ? "ies" : "y"} Match Your Profile!
+                </h2>
+
+                <p className="text-sm text-emerald-800">
+                  Check out companies that are visiting and looking for students like you.
+                </p>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {opportunities.map((opp) => (
+                    <div
+                      key={opp._id}
+                      className="inline-flex items-center gap-1 bg-white px-3 py-1 rounded-full border border-emerald-200 text-xs text-emerald-700 font-medium"
+                    >
+                      <span>{opp.name}</span>
+                      {opp.salary && <span className="text-emerald-600">• ₹{opp.salary}LPA</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                onClick={() => router.push("/student/opportunities")}
+                className="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition font-medium text-sm whitespace-nowrap"
+              >
+                View All →
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* HISTORY */}
         <h2 className="text-xl font-semibold mb-5">
@@ -231,7 +245,7 @@ export default function StudentDashboard() {
               >
                 <div className="flex justify-between items-center mb-2">
                   <span className="text-sm text-slate-500">
-                    {new Date(p.createdAt).toLocaleDateString()}
+                    {new Date(p.createdAt).toLocaleDateString('en-GB')}
                   </span>
 
                   <span

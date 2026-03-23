@@ -165,3 +165,127 @@ STRICT RULES:
         }
     }
 };
+
+// ─── Generate Learning Resources Orchestration ──────────────────────────────
+exports.orchestrateGenerateResources = async (companyData) => {
+    console.log("[AI Orchestrator] Starting resource generation for company:", companyData.companyName);
+
+    // Try Gemini first
+    try {
+        console.log("[AI Orchestrator] Attempting Gemini for resource generation...");
+        const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
+
+        const prompt = `
+You are an expert career counselor and educational resource curator specializing in company-specific preparation. Generate personalized, company-focused learning resources for a student preparing for a specific company.
+
+Company: ${companyData.companyName}
+Company Description: ${companyData.companyDescription || "N/A"}
+
+Student Profile:
+- CGPA: ${companyData.studentProfile?.cgpa || "N/A"}
+- Stream: ${companyData.studentProfile?.stream || "N/A"}
+- Skills: ${companyData.studentProfile?.skills?.join(", ") || "Not specified"}
+- Internships: ${companyData.studentProfile?.internships || 0}
+
+Eligibility Details:
+${Object.entries(companyData.eligibilityDetails || {})
+    .map(([key, value]) => `- ${key}: ${value ? "✓ Pass" : "✗ No"}`)
+    .join("\n")}
+
+IMPORTANT: Focus on company-specific resources that directly help the student prepare for ${companyData.companyName}. Include information about:
+- The company's tech stack and products
+- Their interview process and hiring criteria
+- Company culture and values
+- Real problems the company solves
+- Similar companies/competitors to understand the industry
+
+Generate a comprehensive list of learning resources organized by multiple categories. For each resource include the type (article, video, course, documentation, tool, blog, podcast, or other).
+
+Return ONLY valid JSON, no markdown, no backticks, no explanations.
+
+JSON format:
+{
+  "resources": [
+    {
+      "category": "Category Name",
+      "resources": [
+        {
+          "type": "video/article/course/documentation/tool/blog/podcast",
+          "title": "Resource Title",
+          "description": "Brief description of what you'll learn",
+          "platform": "YouTube/Coursera/Medium/Company Website/etc",
+          "link": "https://link-to-resource.com",
+          "duration": "2-3 hours", "3 weeks", or "ongoing"
+        }
+      ]
+    }
+  ]
+}
+
+REQUIRED CATEGORIES (minimum 5-6):
+1. "Company Research & Culture" - Learn about ${companyData.companyName}'s mission, values, recent news, products, and company culture
+2. "${companyData.companyName} Tech Stack" - Resources for technologies and frameworks the company uses
+3. "Interview Preparation (${companyData.companyName})" - Company-specific interview tips, common question patterns, and past interview experiences
+4. "Core Problem Solving Skills" - Coding challenges, data structures, algorithms relevant to the company
+5. "Soft Skills & Communication" - Company collaboration style, meeting preparation, presentation skills
+6. "Industry Trends" - Current technology trends, market analysis, industry insights relevant to ${companyData.companyName}'s domain
+
+QUALITY GUIDELINES:
+- Each category should have 2-3 high-quality, verified resources
+- Prioritize official company resources (blogs, documentation, career pages) when available
+- Include mix of free and premium content
+- Make titles and descriptions specific to ${companyData.companyName} where possible
+- Resources should help close any gaps in the student's current skills: ${companyData.studentProfile?.skills?.join(", ") || "general preparation"}
+`;
+
+        const geminiResult = await model.generateContent(prompt);
+        let response = geminiResult.response.text();
+
+        response = response.replace(/```json|```/g, "").trim();
+        const first = response.indexOf("{");
+        const last = response.lastIndexOf("}");
+        if (first !== -1 && last !== -1) response = response.substring(first, last + 1);
+
+        const result = JSON.parse(response);
+        console.log("[AI Orchestrator] ✓ Gemini resource generation succeeded");
+        return { resources: result.resources || [], model: "gemini" };
+    } catch (geminiError) {
+        console.warn("[AI Orchestrator] Gemini resource generation failed:", geminiError.message);
+
+        // Fallback to Cloudflare
+        try {
+            console.log("[AI Orchestrator] Attempting Cloudflare resource generation fallback...");
+            const reply = await chatWithCloudflare(
+                "You are an expert career counselor.",
+                [],
+                `Generate learning resources for a student preparing for ${companyData.companyName} in JSON format with categories and resources array.`
+            );
+            const result = JSON.parse(reply);
+            console.log("[AI Orchestrator] ✓ Cloudflare fallback succeeded");
+            return { resources: result.resources || [], model: "cloudflare" };
+        } catch (cloudflareError) {
+            console.error("[AI Orchestrator] Both Gemini and Cloudflare failed:", cloudflareError.message);
+            
+            // Return default resources if both fail
+            return {
+                resources: [
+                    {
+                        category: "Technical Skills",
+                        resources: [
+                            {
+                                type: "course",
+                                title: "TypeScript Fundamentals",
+                                description: "Master TypeScript for modern development",
+                                platform: "Udemy",
+                                link: "https://udemy.com",
+                                duration: "4-5 hours",
+                            },
+                        ],
+                    },
+                ],
+                model: "error",
+            };
+        }
+    }
+};
