@@ -78,6 +78,12 @@ const userSchema = new mongoose.Schema(
       min: 0,
       max: 20,
     },
+
+    collegeEmail: {
+      type: String,
+      match: /@pvppcoe\.ac\.in$/,
+      sparse: true,
+    },
   },
   { timestamps: true }
 );

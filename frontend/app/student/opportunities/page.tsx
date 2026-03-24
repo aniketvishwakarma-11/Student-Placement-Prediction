@@ -155,159 +155,248 @@ export default function OpportunitiesPage() {
   // ============================================
 
   if (companies.length === 0) {
+    // Build prioritized action items based on student profile
+    const actionItems: Array<{
+      priority: number;
+      icon: string;
+      title: string;
+      current: string | number;
+      target: string;
+      progress: number;
+      description: string;
+      color: string;
+      borderColor: string;
+      bgColor: string;
+      action: string;
+    }> = [];
+
+    // Critical issues first (dealbreakers)
+    if (studentProfile?.historyOfBacklogs && studentProfile.historyOfBacklogs > 0) {
+      actionItems.push({
+        priority: 1,
+        icon: "✏️",
+        title: "Clear Active Backlogs",
+        current: `${studentProfile.historyOfBacklogs} pending`,
+        target: "0",
+        progress: Math.max(0, (1 - studentProfile.historyOfBacklogs / 5) * 100),
+        description:
+          "Active backlogs are a dealbreaker for most companies. This is your highest priority.",
+        color: "from-orange-600 to-orange-700",
+        borderColor: "border-orange-500",
+        bgColor: "bg-orange-50",
+        action: "Update Profile",
+      });
+    }
+
+    if (studentProfile?.attendance && studentProfile.attendance < 75) {
+      actionItems.push({
+        priority: 2,
+        icon: "📍",
+        title: "Achieve 75% Attendance",
+        current: `${studentProfile.attendance.toFixed(1)}%`,
+        target: "75%+",
+        progress: Math.min(studentProfile.attendance, 100),
+        description:
+          "75%+ attendance is a hard requirement. Most companies reject candidates below this threshold.",
+        color: "from-red-600 to-red-700",
+        borderColor: "border-red-500",
+        bgColor: "bg-red-50",
+        action: "Attend Classes",
+      });
+    }
+
+    // High impact items
+    if (studentProfile?.cgpa && studentProfile.cgpa < 3.0) {
+      actionItems.push({
+        priority: 3,
+        icon: "📊",
+        title: "Improve CGPA to 3.0+",
+        current: studentProfile.cgpa.toFixed(2),
+        target: "3.0+",
+        progress: Math.min((studentProfile.cgpa / 3.0) * 100, 100),
+        description:
+          "Most top companies filter for 3.0+ CGPA. This significantly impacts your eligibility.",
+        color: "from-blue-600 to-blue-700",
+        borderColor: "border-blue-500",
+        bgColor: "bg-blue-50",
+        action: "Update Profile",
+      });
+    }
+
+    if (studentProfile?.internships !== undefined && studentProfile.internships < 1) {
+      actionItems.push({
+        priority: 4,
+        icon: "💼",
+        title: "Complete an Internship",
+        current: `${studentProfile.internships} completed`,
+        target: "1+",
+        progress: studentProfile.internships > 0 ? 100 : 0,
+        description: "Real-world experience is highly valued by recruiters and sets you apart.",
+        color: "from-green-600 to-green-700",
+        borderColor: "border-green-500",
+        bgColor: "bg-green-50",
+        action: "Update Profile",
+      });
+    }
+
+    if (!studentProfile?.skills || studentProfile.skills.length < 5) {
+      actionItems.push({
+        priority: 5,
+        icon: "🔧",
+        title: "Build Technical Skills (5+)",
+        current: `${studentProfile?.skills?.length || 0} added`,
+        target: "5+",
+        progress: Math.min(((studentProfile?.skills?.length || 0) / 5) * 100, 100),
+        description:
+          "Learn languages, frameworks, and tools relevant to your target roles.",
+        color: "from-purple-600 to-purple-700",
+        borderColor: "border-purple-500",
+        bgColor: "bg-purple-50",
+        action: "Update Profile",
+      });
+    }
+
     return (
       <div className="min-h-screen bg-slate-50 p-4 md:p-8">
-        <div className="max-w-5xl mx-auto">
-          <h1 className="text-3xl font-semibold mb-8">Opportunities</h1>
+        <div className="max-w-6xl mx-auto">
+          <h1 className="text-3xl font-semibold mb-2">Opportunities</h1>
+          <p className="text-slate-600 mb-8">
+            You're not yet eligible for placements, but follow this roadmap to get there.
+          </p>
 
-          {/* EMPTY STATE CARD - Improvement Roadmap */}
-          <div className="space-y-6">
-            {/* Main Message */}
-            <div className="bg-linear-to-r from-amber-50 to-orange-50 rounded-xl shadow-md p-8 text-center border-l-4 border-amber-500">
-              <p className="text-amber-900 mb-2 text-2xl font-bold">
-                🎯 Keep Working on Your Profile!
-              </p>
-              <p className="text-amber-700 text-sm">
-                You're not yet eligible for current opportunities, but here's your personalized roadmap to get placed.
-              </p>
-            </div>
-
-            {/* Improvement Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* CGPA Card */}
-              {studentProfile?.cgpa && studentProfile.cgpa < 3.0 && (
-                <div className="bg-white rounded-lg shadow-md p-5 border-l-4 border-blue-500 hover:shadow-lg transition">
-                  <div className="flex items-start gap-3">
-                    <div className="text-3xl">📊</div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-slate-900 mb-1">Improve CGPA</h4>
-                      <div className="flex justify-between items-center text-xs mb-1">
-                        <span className="text-slate-600">Current: {studentProfile.cgpa.toFixed(2)}</span>
-                        <span className="font-semibold text-blue-600">Target: 3.0+</span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-blue-500 h-2 rounded-full" style={{ width: `${Math.min((studentProfile.cgpa / 3.0) * 100, 100)}%` }} />
-                      </div>
-                      <p className="text-xs text-slate-600 mt-2">Most top companies require 3.0+. Focus on scoring well.</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Attendance Card */}
-              {studentProfile?.attendance && studentProfile.attendance < 75 && (
-                <div className="bg-white rounded-lg shadow-md p-5 border-l-4 border-red-500 hover:shadow-lg transition">
-                  <div className="flex items-start gap-3">
-                    <div className="text-3xl">📍</div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-slate-900 mb-1">Boost Attendance</h4>
-                      <div className="flex justify-between items-center text-xs mb-1">
-                        <span className="text-slate-600">Current: {studentProfile.attendance.toFixed(1)}%</span>
-                        <span className="font-semibold text-red-600">Target: 75%</span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-red-500 h-2 rounded-full" style={{ width: `${Math.min(studentProfile.attendance, 100)}%` }} />
-                      </div>
-                      <p className="text-xs text-slate-600 mt-2">75%+ attendance is a hard requirement for most placements.</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Backlogs Card */}
-              {studentProfile?.historyOfBacklogs && studentProfile.historyOfBacklogs > 0 && (
-                <div className="bg-white rounded-lg shadow-md p-5 border-l-4 border-orange-500 hover:shadow-lg transition">
-                  <div className="flex items-start gap-3">
-                    <div className="text-3xl">✏️</div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-slate-900 mb-1">Clear Backlogs</h4>
-                      <div className="flex justify-between items-center text-xs mb-1">
-                        <span className="text-slate-600">Pending: {studentProfile.historyOfBacklogs}</span>
-                        <span className="font-semibold text-orange-600">Target: 0</span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-orange-500 h-2 rounded-full" style={{ width: `${Math.max(0, (1 - studentProfile.historyOfBacklogs / 5) * 100)}%` }} />
-                      </div>
-                      <p className="text-xs text-slate-600 mt-2">Active backlogs are a dealbreaker. Clear them as priority.</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Internships Card */}
-              {studentProfile?.internships !== undefined && studentProfile.internships < 1 && (
-                <div className="bg-white rounded-lg shadow-md p-5 border-l-4 border-green-500 hover:shadow-lg transition">
-                  <div className="flex items-start gap-3">
-                    <div className="text-3xl">💼</div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-slate-900 mb-1">Gain Internship</h4>
-                      <div className="flex justify-between items-center text-xs mb-1">
-                        <span className="text-slate-600">Completed: {studentProfile.internships}</span>
-                        <span className="font-semibold text-green-600">Target: 1+</span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-green-500 h-2 rounded-full" style={{ width: `${studentProfile.internships > 0 ? 100 : 0}%` }} />
-                      </div>
-                      <p className="text-xs text-slate-600 mt-2">Real-world experience is highly valued by recruiters.</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Skills Card */}
-              {(!studentProfile?.skills || studentProfile.skills.length < 2) && (
-                <div className="bg-white rounded-lg shadow-md p-5 border-l-4 border-purple-500 hover:shadow-lg transition">
-                  <div className="flex items-start gap-3">
-                    <div className="text-3xl">🔧</div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-slate-900 mb-1">Build Technical Skills</h4>
-                      <div className="flex justify-between items-center text-xs mb-1">
-                        <span className="text-slate-600">Added: {studentProfile?.skills?.length || 0}</span>
-                        <span className="font-semibold text-purple-600">Target: 5+</span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-purple-500 h-2 rounded-full" style={{ width: `${Math.min(((studentProfile?.skills?.length || 0) / 5) * 100, 100)}%` }} />
-                      </div>
-                      <p className="text-xs text-slate-600 mt-2">Learn languages, frameworks, and tools relevant to role.</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* General Tips Card */}
-            <div className="bg-linear-to-r from-indigo-50 to-blue-50 rounded-lg shadow-md p-5 border-l-4 border-indigo-500">
-              <div className="flex items-start gap-3">
-                <div className="text-3xl">💡</div>
-                <div className="flex-1">
-                  <h4 className="font-bold text-slate-900 mb-3">Key Areas to Focus</h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    <div className="bg-white p-3 rounded text-center"><div className="text-2xl mb-1">📊</div><p className="font-semibold text-xs">CGPA</p><p className="text-xs text-slate-600">3.0+</p></div>
-                    <div className="bg-white p-3 rounded text-center"><div className="text-2xl mb-1">📍</div><p className="font-semibold text-xs">Attendance</p><p className="text-xs text-slate-600">75%</p></div>
-                    <div className="bg-white p-3 rounded text-center"><div className="text-2xl mb-1">✏️</div><p className="font-semibold text-xs">Backlogs</p><p className="text-xs text-slate-600">0</p></div>
-                    <div className="bg-white p-3 rounded text-center"><div className="text-2xl mb-1">💼</div><p className="font-semibold text-xs">Internships</p><p className="text-xs text-slate-600">1+</p></div>
-                    <div className="bg-white p-3 rounded text-center"><div className="text-2xl mb-1">🔧</div><p className="font-semibold text-xs">Skills</p><p className="text-xs text-slate-600">5+</p></div>
-                    <div className="bg-white p-3 rounded text-center"><div className="text-2xl mb-1">📚</div><p className="font-semibold text-xs">Projects</p><p className="text-xs text-slate-600">2-3</p></div>
-                  </div>
+          {/* HERO SECTION */}
+          <div className="mb-10 bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-xl p-8 text-white shadow-lg">
+            <div className="flex items-start gap-4">
+              <div className="text-5xl">🚀</div>
+              <div>
+                <h2 className="text-2xl font-bold mb-2">Your Path to Placement</h2>
+                <p className="text-indigo-100 text-sm mb-4">
+                  Complete these prioritized tasks to unlock opportunities. Start with critical issues (dealbreakers)
+                  first.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="bg-indigo-500 text-xs px-3 py-1 rounded-full">
+                    {actionItems.length} steps to take
+                  </span>
+                  <span className="bg-indigo-500 text-xs px-3 py-1 rounded-full">
+                    Personalized just for you
+                  </span>
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-              <button
-                onClick={() => router.push("/student/profile")}
-                className="bg-linear-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white px-8 py-3 rounded-lg transition font-medium shadow-md hover:shadow-lg"
+          {/* PRIORITY ROADMAP CARDS */}
+          <div className="space-y-4 mb-10">
+            {actionItems.map((item, index) => (
+              <div
+                key={index}
+                className={`bg-white rounded-xl shadow-md hover:shadow-lg transition border-l-4 ${item.borderColor} overflow-hidden`}
               >
-                📝 Update Profile
-              </button>
-              <button
-                onClick={() => router.push("/student/dashboard")}
-                className="bg-linear-to-r from-slate-600 to-slate-700 hover:from-slate-700 hover:to-slate-800 text-white px-8 py-3 rounded-lg transition font-medium shadow-md hover:shadow-lg"
-              >
-                📊 View Dashboard
-              </button>
+                <div className="p-6">
+                  <div className="flex items-start gap-4">
+                    {/* Priority Badge */}
+                    <div
+                      className={`flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br ${item.color} text-white flex items-center justify-center font-bold text-lg shadow-md`}
+                    >
+                      {item.priority}
+                    </div>
+
+                    {/* Content */}
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-2xl">{item.icon}</span>
+                        <h3 className="font-bold text-slate-900 text-lg">{item.title}</h3>
+                        <span className="text-xs font-semibold px-2 py-1 bg-slate-100 text-slate-700 rounded">
+                          Priority {item.priority}
+                        </span>
+                      </div>
+
+                      <p className="text-sm text-slate-600 mb-3">{item.description}</p>
+
+                      {/* Progress Bar */}
+                      <div className="mb-3">
+                        <div className="flex justify-between items-center text-xs mb-1.5">
+                          <span className="text-slate-600">
+                            <strong>Current:</strong> {item.current}
+                          </span>
+                          <span className="font-semibold text-indigo-600">
+                            <strong>Target:</strong> {item.target}
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full bg-gradient-to-r ${item.color} transition-all duration-500`}
+                            style={{ width: `${Math.min(item.progress, 100)}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Quick Action */}
+                      <button
+                        onClick={() => router.push("/student/profile")}
+                        className={`text-xs font-semibold px-4 py-2 rounded-lg bg-gradient-to-r ${item.color} text-white hover:shadow-md transition inline-block`}
+                      >
+                        → {item.action}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* SUPPORTING METRICS GRID */}
+          <div className="mb-10">
+            <h3 className="font-bold text-slate-900 mb-4 text-lg">📊 General Requirements</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="bg-white rounded-lg p-4 text-center shadow-sm border border-slate-200">
+                <div className="text-2xl mb-1">📊</div>
+                <p className="font-semibold text-xs text-slate-900">CGPA</p>
+                <p className="text-sm font-bold text-indigo-600">3.0+</p>
+              </div>
+              <div className="bg-white rounded-lg p-4 text-center shadow-sm border border-slate-200">
+                <div className="text-2xl mb-1">📍</div>
+                <p className="font-semibold text-xs text-slate-900">Attendance</p>
+                <p className="text-sm font-bold text-red-600">75%</p>
+              </div>
+              <div className="bg-white rounded-lg p-4 text-center shadow-sm border border-slate-200">
+                <div className="text-2xl mb-1">✏️</div>
+                <p className="font-semibold text-xs text-slate-900">Backlogs</p>
+                <p className="text-sm font-bold text-orange-600">0</p>
+              </div>
+              <div className="bg-white rounded-lg p-4 text-center shadow-sm border border-slate-200">
+                <div className="text-2xl mb-1">💼</div>
+                <p className="font-semibold text-xs text-slate-900">Internships</p>
+                <p className="text-sm font-bold text-green-600">1+</p>
+              </div>
+              <div className="bg-white rounded-lg p-4 text-center shadow-sm border border-slate-200">
+                <div className="text-2xl mb-1">🔧</div>
+                <p className="font-semibold text-xs text-slate-900">Skills</p>
+                <p className="text-sm font-bold text-purple-600">5+</p>
+              </div>
+              <div className="bg-white rounded-lg p-4 text-center shadow-sm border border-slate-200">
+                <div className="text-2xl mb-1">📚</div>
+                <p className="font-semibold text-xs text-slate-900">Projects</p>
+                <p className="text-sm font-bold text-cyan-600">2-3</p>
+              </div>
             </div>
+          </div>
+
+          {/* ACTION BUTTONS */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+            <button
+              onClick={() => router.push("/student/profile")}
+              className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white px-8 py-3 rounded-lg transition font-semibold shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+            >
+              📝 Update Your Profile
+            </button>
+            <button
+              onClick={() => router.push("/student/dashboard")}
+              className="bg-white border-2 border-indigo-600 text-indigo-600 hover:bg-indigo-50 px-8 py-3 rounded-lg transition font-semibold shadow-sm hover:shadow-md flex items-center justify-center gap-2"
+            >
+              📊 View Dashboard Analytics
+            </button>
           </div>
         </div>
       </div>

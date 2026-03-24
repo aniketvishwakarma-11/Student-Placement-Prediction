@@ -49,6 +49,7 @@ exports.saveProfile = async (req, res) => {
       attendance,
       internships,
       historyOfBacklogs,
+      collegeEmail,
     } = req.body;
 
 
@@ -64,6 +65,7 @@ exports.saveProfile = async (req, res) => {
     user.gender = gender;
     user.stream = stream;
     user.hostel = hostel;
+    user.collegeEmail = collegeEmail;
 
     // Academic fields (pre-university)
     user.sscMarks = sscMarks;
@@ -197,6 +199,7 @@ exports.getProfile = async (req, res) => {
     gender: user.gender,
     stream: user.stream,
     hostel: user.hostel,
+    collegeEmail: user.collegeEmail,
   });
 };
 
@@ -218,6 +221,7 @@ exports.updateProfile = async (req, res) => {
       attendance,
       internships,
       historyOfBacklogs,
+      collegeEmail,
     } = req.body;
 
     // ✅ DEBUG: Log received values
@@ -244,6 +248,7 @@ exports.updateProfile = async (req, res) => {
     if (hostel !== undefined) updateData.hostel = hostel;
     if (sscMarks !== undefined) updateData.sscMarks = sscMarks;
     if (isDiplomaStudent !== undefined) updateData.isDiplomaStudent = isDiplomaStudent;
+    if (collegeEmail !== undefined) updateData.collegeEmail = collegeEmail;
 
     if (isDiplomaStudent) {
       if (diplomaMarks !== undefined) updateData.diplomaMarks = diplomaMarks;
@@ -319,6 +324,7 @@ exports.updateProfile = async (req, res) => {
         internships: updatedUser.internships,
         historyOfBacklogs: updatedUser.historyOfBacklogs,
         profileCompleted: updatedUser.profileCompleted,
+        collegeEmail: updatedUser.collegeEmail,
       },
     });
   } catch (err) {

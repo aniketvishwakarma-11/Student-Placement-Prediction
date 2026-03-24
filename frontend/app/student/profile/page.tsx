@@ -16,8 +16,10 @@ export default function StudentProfile() {
   const [gender, setGender] = useState("");
   const [stream, setStream] = useState("");
   const [hostel, setHostel] = useState(false);
+  const [collegeEmail, setCollegeEmail] = useState("");
 
   const [error, setError] = useState("");
+  const [collegeEmailError, setCollegeEmailError] = useState("");
 
   const [sscMarks, setSscMarks] = useState("");
   const [hscMarks, setHscMarks] = useState("");
@@ -66,6 +68,7 @@ export default function StudentProfile() {
         if (res.data.gender) setGender(res.data.gender);
         if (res.data.stream) setStream(res.data.stream);
         if (res.data.hostel !== undefined) setHostel(res.data.hostel);
+        if (res.data.collegeEmail) setCollegeEmail(res.data.collegeEmail);
         if (res.data.isDiplomaStudent !== undefined) setIsDiplomaStudent(res.data.isDiplomaStudent);
         if (res.data.sscMarks) setSscMarks(String(res.data.sscMarks));
         if (res.data.hscMarks) setHscMarks(String(res.data.hscMarks));
@@ -127,6 +130,16 @@ export default function StudentProfile() {
         return;
       }
 
+      if (!collegeEmail) {
+        setError("Please enter your college email.");
+        return;
+      }
+
+      if (collegeEmailError) {
+        setError("Please enter a valid college email ending with @pvppcoe.ac.in");
+        return;
+      }
+
       if (!sscMarks || (isDiplomaStudent ? !diplomaMarks : !hscMarks)) {
         setError("Please enter all academic marks.");
         return;
@@ -156,6 +169,7 @@ export default function StudentProfile() {
         gender,
         stream,
         hostel,
+        collegeEmail,
         sscMarks: Number(sscMarks),
         hscMarks: isDiplomaStudent ? undefined : Number(hscMarks),
         diplomaMarks: isDiplomaStudent ? Number(diplomaMarks) : undefined,
@@ -291,6 +305,28 @@ export default function StudentProfile() {
                 <input type="checkbox" checked={hostel} onChange={(e) => setHostel(e.target.checked)} className="h-4 w-4" />
                 <label className="text-sm text-slate-700">Hostel Student</label>
               </div>
+            </div>
+
+            <div className="mt-6">
+              <label className="block text-sm font-medium text-slate-700 mb-1">College Email</label>
+              <input
+                type="email"
+                value={collegeEmail}
+                onChange={(e) => {
+                  setCollegeEmail(e.target.value);
+                  const email = e.target.value;
+                  if (email && !email.endsWith("@pvppcoe.ac.in")) {
+                    setCollegeEmailError("Email must end with @pvppcoe.ac.in");
+                  } else if (!email) {
+                    setCollegeEmailError("");
+                  } else {
+                    setCollegeEmailError("");
+                  }
+                }}
+                className={`w-full border rounded-lg p-2.5 focus:ring-2 ${collegeEmailError ? "border-red-500 focus:ring-red-400" : "border-slate-300 focus:ring-indigo-500"}`}
+                placeholder="your.name@pvppcoe.ac.in"
+              />
+              {collegeEmailError && <p className="text-red-500 text-sm mt-1">{collegeEmailError}</p>}
             </div>
 
             <div className="flex items-center gap-3 mt-6">
@@ -472,7 +508,7 @@ export default function StudentProfile() {
         {/* Save button — enabled when all validation passes */}
         <button
           onClick={handleSubmit}
-          disabled={saving || !!sscError || !!hscError || !!diplomaError || !!cgpaError || !!attendanceError || !!internshipsError || !!backlogsError}
+          disabled={saving || !!sscError || !!hscError || !!diplomaError || !!cgpaError || !!attendanceError || !!internshipsError || !!backlogsError || !!collegeEmailError}
           className="w-full mt-8 bg-indigo-600 text-white py-3 rounded-xl font-medium hover:bg-indigo-700 transition disabled:opacity-50"
         >
           {saving ? "Saving..." : "Save & Continue"}
