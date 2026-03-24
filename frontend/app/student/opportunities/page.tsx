@@ -163,7 +163,7 @@ export default function OpportunitiesPage() {
           {/* EMPTY STATE CARD - Improvement Roadmap */}
           <div className="space-y-6">
             {/* Main Message */}
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl shadow-md p-8 text-center border-l-4 border-amber-500">
+            <div className="bg-linear-to-r from-amber-50 to-orange-50 rounded-xl shadow-md p-8 text-center border-l-4 border-amber-500">
               <p className="text-amber-900 mb-2 text-2xl font-bold">
                 🎯 Keep Working on Your Profile!
               </p>
@@ -276,7 +276,7 @@ export default function OpportunitiesPage() {
             </div>
 
             {/* General Tips Card */}
-            <div className="bg-gradient-to-r from-indigo-50 to-blue-50 rounded-lg shadow-md p-5 border-l-4 border-indigo-500">
+            <div className="bg-linear-to-r from-indigo-50 to-blue-50 rounded-lg shadow-md p-5 border-l-4 border-indigo-500">
               <div className="flex items-start gap-3">
                 <div className="text-3xl">💡</div>
                 <div className="flex-1">
@@ -297,13 +297,13 @@ export default function OpportunitiesPage() {
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <button
                 onClick={() => router.push("/student/profile")}
-                className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white px-8 py-3 rounded-lg transition font-medium shadow-md hover:shadow-lg"
+                className="bg-linear-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white px-8 py-3 rounded-lg transition font-medium shadow-md hover:shadow-lg"
               >
                 📝 Update Profile
               </button>
               <button
                 onClick={() => router.push("/student/dashboard")}
-                className="bg-gradient-to-r from-slate-600 to-slate-700 hover:from-slate-700 hover:to-slate-800 text-white px-8 py-3 rounded-lg transition font-medium shadow-md hover:shadow-lg"
+                className="bg-linear-to-r from-slate-600 to-slate-700 hover:from-slate-700 hover:to-slate-800 text-white px-8 py-3 rounded-lg transition font-medium shadow-md hover:shadow-lg"
               >
                 📊 View Dashboard
               </button>
@@ -408,7 +408,7 @@ function CompanyOpportunityCard({
   return (
     <div className="bg-white rounded-lg shadow-md border-t-4 border-indigo-500 hover:shadow-lg transition overflow-hidden">
       {/* COMPANY NAME & STATUS */}
-      <div className="p-4 bg-gradient-to-r from-indigo-50 to-purple-50">
+      <div className="p-4 bg-linear-to-r from-indigo-50 to-purple-50">
         <h3 className="text-lg font-semibold text-slate-900">{company.name}</h3>
 
         {isUpcoming && (
@@ -496,7 +496,7 @@ function CompanyOpportunityCard({
           {/* AI Resources Button */}
           <button
             onClick={onAIResourcesClick}
-            className="mt-3 w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-medium py-2 px-3 rounded-lg transition flex items-center justify-center gap-2"
+            className="mt-3 w-full bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-medium py-2 px-3 rounded-lg transition flex items-center justify-center gap-2"
           >
             📚 AI Resources
           </button>

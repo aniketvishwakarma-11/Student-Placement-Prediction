@@ -53,6 +53,31 @@ const userSchema = new mongoose.Schema(
     diplomaMarks: {
       type: Number,
     },
+
+    // 🎓 Academic Profile Data (collected once during profile setup)
+    cgpa: {
+      type: Number,
+      min: 0,
+      max: 10,
+    },
+
+    attendance: {
+      type: Number,
+      min: 0,
+      max: 100,
+    },
+
+    internships: {
+      type: Number,
+      min: 0,
+      max: 10,
+    },
+
+    historyOfBacklogs: {
+      type: Number,
+      min: 0,
+      max: 20,
+    },
   },
   { timestamps: true }
 );

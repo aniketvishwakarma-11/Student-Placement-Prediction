@@ -102,7 +102,21 @@ exports.predictPlacement = async (req, res) => {
       return res.status(403).json({ message: "Only students can predict" });
     }
 
-    const academicOnly = req.body.noMockScores === true;
+    // 🔍 Validate profile data is complete (collected from profile page)
+    if (
+      !user.cgpa ||
+      user.cgpa === null ||
+      !user.attendance ||
+      user.attendance === null ||
+      user.internships === undefined ||
+      user.internships === null ||
+      user.historyOfBacklogs === undefined ||
+      user.historyOfBacklogs === null
+    ) {
+      return res.status(400).json({
+        message: "Profile completion required. Please complete your profile with CGPA, Attendance, Internships, and Backlogs before predicting.",
+      });
+    }
 
     const sscMarks = user.sscMarks;
     const hscMarks = user.isDiplomaStudent
@@ -118,24 +132,20 @@ exports.predictPlacement = async (req, res) => {
       SSC_Percentage: sscMarks,
       HSC_Percentage: hscMarks,
 
-      CGPA: req.body.cgpa,
-      Attendance: req.body.attendance,
-      Internships: req.body.internships,
-      HistoryOfBacklogs: req.body.historyOfBacklogs,
+      // 📌 Profile data is source of truth (from DB, not request body)
+      CGPA: user.cgpa,
+      Attendance: user.attendance,
+      Internships: user.internships,
+      HistoryOfBacklogs: user.historyOfBacklogs,
+
+      // Mock scores from request body
+      AptitudeScore: req.body.aptitudeScore,
+      MachineTestScore: req.body.machineTestScore,
+      MockInterviewScore: req.body.mockInterviewScore,
     };
 
-    if (!academicOnly) {
-      mlPayload.AptitudeScore = req.body.aptitudeScore;
-      mlPayload.MachineTestScore = req.body.machineTestScore;
-      mlPayload.MockInterviewScore = req.body.mockInterviewScore;
-    }
-
-    const endpoint = academicOnly
-      ? "/predict-academic"
-      : "/predict";
-
     const mlResponse = await axios.post(
-      `${process.env.ML_SERVICE_URL}${endpoint}`,
+      `${process.env.ML_SERVICE_URL}/predict`,
       mlPayload,
       { timeout: 30000 }
     );
@@ -150,24 +160,28 @@ exports.predictPlacement = async (req, res) => {
     const prediction = await Prediction.create({
       clerkUserId,
 
-      cgpa: req.body.cgpa,
-      attendance: req.body.attendance,
-      internships: req.body.internships,
-      historyOfBacklogs: req.body.historyOfBacklogs,
+      // Profile data snapshot (from DB)
+      cgpa: user.cgpa,
+      attendance: user.attendance,
+      internships: user.internships,
+      historyOfBacklogs: user.historyOfBacklogs,
 
+      // Mock score snapshot (from request)
       aptitudeScore: req.body.aptitudeScore,
       machineTestScore: req.body.machineTestScore,
       mockInterviewScore: req.body.mockInterviewScore,
 
+      // Profile snapshot
       stream: user.stream,
       gender: user.gender,
       hostel: user.hostel,
 
-      predictionMode: academicOnly ? "academic-only" : "full",
+      predictionMode: "full",
 
+      // Prediction output
       probability,
       academic_probability,
-      mock_probability: academicOnly ? null : mock_probability,
+      mock_probability,
       result,
     });
 

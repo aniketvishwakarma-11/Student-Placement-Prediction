@@ -28,6 +28,17 @@ export default function StudentProfile() {
   const [hscError, setHscError] = useState("");
   const [diplomaError, setDiplomaError] = useState("");
 
+  // 🎓 New profile data fields
+  const [cgpa, setCgpa] = useState("");
+  const [attendance, setAttendance] = useState("");
+  const [internships, setInternships] = useState("");
+  const [historyOfBacklogs, setHistoryOfBacklogs] = useState("");
+
+  const [cgpaError, setCgpaError] = useState("");
+  const [attendanceError, setAttendanceError] = useState("");
+  const [internshipsError, setInternshipsError] = useState("");
+  const [backlogsError, setBacklogsError] = useState("");
+
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [uploadingResume, setUploadingResume] = useState(false);
 
@@ -49,48 +60,23 @@ export default function StudentProfile() {
           return;
         }
 
-        const isProfileCompleted = res.data.profileCompleted === true;
-
-        // ✅ Check resume status too before deciding to redirect
-        // if (isProfileCompleted) {
-        //   try {
-        //     const resumeRes = await api.get("/resume/me", {
-        //       headers: { Authorization: `Bearer ${token}` },
-        //     });
-
-        //     const resume = resumeRes.data;
-        //     const IGNORED_KEYS = new Set(["_id", "clerkUserId", "__v", "createdAt", "updatedAt"]);
-        //     const meaningfulKeys = Object.keys(resume).filter(
-        //       (k) => !IGNORED_KEYS.has(k) && resume[k] !== null && resume[k] !== ""
-        //     );
-
-        //     if (meaningfulKeys.length > 0) {
-        //       // ✅ Both done — go to dashboard
-        //       router.replace("/student/dashboard");
-        //       return;
-        //     } else {
-        //       // Profile done but resume empty — stay on page, mark profile as saved
-        //       setProfileSaved(true);
-        //     }
-        //   } catch (err: any) {
-        //     if (err.response?.status === 404) {
-        //       // Profile done but no resume — stay on page, mark profile as saved
-        //       setProfileSaved(true);
-        //     } else {
-        //       router.replace("/unauthorized");
-        //       return;
-        //     }
-        //   }
-        // }
-
-        if (isProfileCompleted) {
-          // Resume is optional — profile done = go to dashboard
-          router.replace("/student/dashboard");
-          return;
-        }
+        // ✅ Pre-populate existing data on the form
+        if (res.data.age) setAge(String(res.data.age));
+        if (res.data.gender) setGender(res.data.gender);
+        if (res.data.stream) setStream(res.data.stream);
+        if (res.data.hostel !== undefined) setHostel(res.data.hostel);
+        if (res.data.isDiplomaStudent !== undefined) setIsDiplomaStudent(res.data.isDiplomaStudent);
+        if (res.data.sscMarks) setSscMarks(String(res.data.sscMarks));
+        if (res.data.hscMarks) setHscMarks(String(res.data.hscMarks));
+        if (res.data.diplomaMarks) setDiplomaMarks(String(res.data.diplomaMarks));
+        if (res.data.cgpa) setCgpa(String(res.data.cgpa));
+        if (res.data.attendance) setAttendance(String(res.data.attendance));
+        if (res.data.internships !== undefined) setInternships(String(res.data.internships));
+        if (res.data.historyOfBacklogs !== undefined) setHistoryOfBacklogs(String(res.data.historyOfBacklogs));
 
         setLoading(false);
       } catch (err) {
+        console.error("[Profile] Load error:", err);
         router.replace("/unauthorized");
       }
     };
@@ -144,7 +130,13 @@ export default function StudentProfile() {
         return;
       }
 
-      if (sscError || hscError || diplomaError) {
+      // ✅ Validate profile data fields
+      if (!cgpa || !attendance || internships === "" || historyOfBacklogs === "") {
+        setError("Please fill in all profile data fields (CGPA, Attendance, Internships, Backlogs).");
+        return;
+      }
+
+      if (sscError || hscError || diplomaError || cgpaError || attendanceError || internshipsError || backlogsError) {
         setError("Please fix validation errors before saving.");
         return;
       }
@@ -167,6 +159,10 @@ export default function StudentProfile() {
           hscMarks: isDiplomaStudent ? undefined : Number(hscMarks),
           diplomaMarks: isDiplomaStudent ? Number(diplomaMarks) : undefined,
           isDiplomaStudent,
+          cgpa: Number(cgpa),
+          attendance: Number(attendance),
+          internships: Number(internships),
+          historyOfBacklogs: Number(historyOfBacklogs),
         },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -293,6 +289,56 @@ export default function StudentProfile() {
                 </div>
               )}
             </div>
+
+            <div className="border-t border-slate-200 my-8" />
+            <h2 className="text-lg font-semibold text-slate-800 mb-4">📚 Current Academic Progress</h2>
+            <p className="text-sm text-slate-600 mb-4">Your current semester/college performance</p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">CGPA (0–10)</label>
+                <input
+                  type="number" min="0" max="10" step="0.01" value={cgpa}
+                  onChange={(e) => { setCgpa(e.target.value); const n = Number(e.target.value); setCgpaError(n < 0 || n > 10 ? "CGPA should be between 0 and 10" : ""); }}
+                  className={`w-full border rounded-lg p-2.5 focus:ring-2 ${cgpaError ? "border-red-500 focus:ring-red-400" : "border-slate-300 focus:ring-indigo-500"}`}
+                  placeholder="e.g., 3.5"
+                />
+                {cgpaError && <p className="text-red-500 text-sm mt-1">{cgpaError}</p>}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Attendance (%)</label>
+                <input
+                  type="number" min="0" max="100" step="0.1" value={attendance}
+                  onChange={(e) => { setAttendance(e.target.value); const n = Number(e.target.value); setAttendanceError(n < 0 || n > 100 ? "Attendance should be between 0 and 100" : ""); }}
+                  className={`w-full border rounded-lg p-2.5 focus:ring-2 ${attendanceError ? "border-red-500 focus:ring-red-400" : "border-slate-300 focus:ring-indigo-500"}`}
+                  placeholder="e.g., 85"
+                />
+                {attendanceError && <p className="text-red-500 text-sm mt-1">{attendanceError}</p>}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Internships Completed</label>
+                <input
+                  type="number" min="0" max="10" step="1" value={internships}
+                  onChange={(e) => { setInternships(e.target.value); const n = Number(e.target.value); setInternshipsError(n < 0 || n > 10 ? "Should be between 0 and 10" : ""); }}
+                  className={`w-full border rounded-lg p-2.5 focus:ring-2 ${internshipsError ? "border-red-500 focus:ring-red-400" : "border-slate-300 focus:ring-indigo-500"}`}
+                  placeholder="e.g., 2"
+                />
+                {internshipsError && <p className="text-red-500 text-sm mt-1">{internshipsError}</p>}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">History of Backlogs</label>
+                <input
+                  type="number" min="0" max="20" step="1" value={historyOfBacklogs}
+                  onChange={(e) => { setHistoryOfBacklogs(e.target.value); const n = Number(e.target.value); setBacklogsError(n < 0 || n > 20 ? "Should be between 0 and 20" : ""); }}
+                  className={`w-full border rounded-lg p-2.5 focus:ring-2 ${backlogsError ? "border-red-500 focus:ring-red-400" : "border-slate-300 focus:ring-indigo-500"}`}
+                  placeholder="e.g., 0"
+                />
+                {backlogsError && <p className="text-red-500 text-sm mt-1">{backlogsError}</p>}
+              </div>
+            </div>
           </>
         )}
 
@@ -312,7 +358,7 @@ export default function StudentProfile() {
           </p>
 
           {resumeUploaded ? (
-            <div className="flex items-center gap-3 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 p-4 rounded-xl">
+            <div className="flex items-center gap-3 bg-linear-to-r from-green-50 to-emerald-50 border border-green-200 p-4 rounded-xl">
               <div className="text-2xl">✓</div>
               <div>
                 <p className="text-sm font-medium text-green-700">Resume uploaded successfully!</p>
@@ -358,7 +404,7 @@ export default function StudentProfile() {
               <button
                 onClick={handleResumeUpload}
                 disabled={!resumeFile || uploadingResume}
-                className="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 text-white py-3 rounded-xl font-medium hover:from-indigo-700 hover:to-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed transition duration-200 flex items-center justify-center gap-2"
+                className="w-full bg-linear-to-r from-indigo-600 to-indigo-700 text-white py-3 rounded-xl font-medium hover:from-indigo-700 hover:to-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed transition duration-200 flex items-center justify-center gap-2"
               >
                 <span>{uploadingResume ? "⏳ Uploading..." : "🚀 Upload & Analyze Resume"}</span>
               </button>
@@ -366,7 +412,7 @@ export default function StudentProfile() {
           )}
 
           {/* Creative Optional Note */}
-          <div className="mt-4 p-3 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-lg">
+          <div className="mt-4 p-3 bg-linear-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-lg">
             <p className="text-xs text-slate-700">
               <span className="font-semibold text-purple-700">💡 Pro Tip:</span> While resume upload is optional, including it helps our AI model understand your professional background and can significantly improve prediction accuracy!
             </p>
@@ -375,10 +421,10 @@ export default function StudentProfile() {
 
         {error && <p className="text-red-500 mt-5 text-sm">{error}</p>}
 
-        {/* Save button — always enabled since resume is optional */}
+        {/* Save button — enabled when all validation passes */}
         <button
           onClick={handleSubmit}
-          disabled={saving || !!sscError || !!hscError || !!diplomaError}
+          disabled={saving || !!sscError || !!hscError || !!diplomaError || !!cgpaError || !!attendanceError || !!internshipsError || !!backlogsError}
           className="w-full mt-8 bg-indigo-600 text-white py-3 rounded-xl font-medium hover:bg-indigo-700 transition disabled:opacity-50"
         >
           {saving ? "Saving..." : "Save & Continue"}

@@ -6,13 +6,17 @@ import { useAuth } from "@clerk/nextjs";
 import api from "@/lib/axios";
 
 type FormState = {
-  cgpa: string;
-  attendance: string;
-  internships: string;
-  historyOfBacklogs: string;
   aptitudeScore: string;
   machineTestScore: string;
   mockInterviewScore: string;
+};
+
+type ProfileData = {
+  cgpa: number;
+  attendance: number;
+  internships: number;
+  historyOfBacklogs: number;
+  profileCompleted: boolean;
 };
 
 type Errors = Partial<Record<keyof FormState, string>>;
@@ -21,13 +25,9 @@ const fieldConfig: Record<
   keyof FormState,
   { label: string; min: number; max: number; step: number }
 > = {
-  cgpa: { label: "CGPA (0 – 10)", min: 0, max: 10, step: 0.01 },
-  attendance: { label: "Attendance (%)", min: 0, max: 100, step: 0.1 },
-  internships: { label: "Internships", min: 0, max: 10, step: 1 },
-  historyOfBacklogs: { label: "History of Backlogs", min: 0, max: 20, step: 1 },
   aptitudeScore: { label: "Aptitude Score (0 – 30)", min: 0, max: 30, step: 1 },
   machineTestScore: { label: "Machine Test Score (0 – 20)", min: 0, max: 20, step: 1 },
-  mockInterviewScore: { label: "Mock Interview Score", min: 0, max: 100, step: 1 },
+  mockInterviewScore: { label: "Mock Interview Score (0 – 100)", min: 0, max: 100, step: 1 },
 };
 
 export default function PredictPage() {
@@ -37,13 +37,10 @@ export default function PredictPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const [noMockScores, setNoMockScores] = useState(false);
+  const [profileData, setProfileData] = useState<ProfileData | null>(null);
+  const [profileError, setProfileError] = useState("");
 
   const [form, setForm] = useState<FormState>({
-    cgpa: "",
-    attendance: "",
-    internships: "",
-    historyOfBacklogs: "",
     aptitudeScore: "",
     machineTestScore: "",
     mockInterviewScore: "",
@@ -52,15 +49,51 @@ export default function PredictPage() {
   const [errors, setErrors] = useState<Errors>({});
 
   useEffect(() => {
-    if (!isLoaded) return;
+    const init = async () => {
+      if (!isLoaded) return;
 
-    if (!userId) {
-      router.replace("/sign-in");
-      return;
-    }
+      if (!userId) {
+        router.replace("/sign-in");
+        return;
+      }
 
-    setLoading(false);
-  }, [isLoaded, userId, router]);
+      try {
+        const token = await getToken({ template: "backend" });
+
+        // 📌 Fetch profile data to verify it's complete
+        const profileRes = await api.get("/profile", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        // Check if profile is complete
+        if (!profileRes.data.profileCompleted) {
+          setProfileError(
+            "Your profile is incomplete. Please complete your profile with CGPA, Attendance, Internships, and Backlogs before predicting."
+          );
+          // Optionally redirect to profile page after 3 seconds
+          setTimeout(() => {
+            router.replace("/student/profile");
+          }, 2000);
+          return;
+        }
+
+        setProfileData({
+          cgpa: profileRes.data.cgpa,
+          attendance: profileRes.data.attendance,
+          internships: profileRes.data.internships,
+          historyOfBacklogs: profileRes.data.historyOfBacklogs,
+          profileCompleted: profileRes.data.profileCompleted,
+        });
+
+        setLoading(false);
+      } catch (err) {
+        console.error("Profile fetch error:", err);
+        router.replace("/unauthorized");
+      }
+    };
+
+    init();
+  }, [isLoaded, userId, getToken, router]);
 
   const validateField = (name: keyof FormState, value: string) => {
     if (value === "") {
@@ -107,17 +140,7 @@ export default function PredictPage() {
   const handleSubmit = async () => {
     let newErrors: Errors = {};
 
-
     for (const key in form) {
-
-      if (
-        noMockScores &&
-        (key === "aptitudeScore" ||
-          key === "machineTestScore" ||
-          key === "mockInterviewScore")
-      ) {
-        continue;
-      }
       const error = validateField(
         key as keyof FormState,
         form[key as keyof FormState]
@@ -141,10 +164,9 @@ export default function PredictPage() {
       const token = await getToken({ template: "backend" });
 
       const payload = {
-        ...Object.fromEntries(
-          Object.entries(form).map(([k, v]) => [k, Number(v)])
-        ),
-        noMockScores,
+        aptitudeScore: Number(form.aptitudeScore),
+        machineTestScore: Number(form.machineTestScore),
+        mockInterviewScore: Number(form.mockInterviewScore),
       };
 
       const res = await api.post("/predict", payload, {
@@ -169,7 +191,25 @@ export default function PredictPage() {
   if (!isLoaded || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        Loading...
+        <p className="text-slate-600">Loading...</p>
+      </div>
+    );
+  }
+
+  if (profileError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+        <div className="bg-white p-8 rounded-xl shadow-lg max-w-md">
+          <div className="text-5xl mb-4">⚠️</div>
+          <h1 className="text-2xl font-semibold mb-2 text-slate-800">Profile Incomplete</h1>
+          <p className="text-slate-600 mb-6">{profileError}</p>
+          <button
+            onClick={() => router.push("/student/profile")}
+            className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition"
+          >
+            Go to Profile
+          </button>
+        </div>
       </div>
     );
   }
@@ -178,87 +218,89 @@ export default function PredictPage() {
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow">
         {/* Header */}
-                <div className="flex items-center justify-between mb-8">
-                    <div>
-                        <button onClick={() => router.back()} className="text-sm text-slate-500 hover:text-slate-700 mb-1 flex items-center gap-1">
-                            ← Back
-                        </button>
-                    </div>
-                </div>
-        <h1 className="text-2xl font-semibold mb-6">
-          New Placement Prediction
-        </h1>
-
-        <div className="mb-6 flex items-center gap-3">
-          <input
-            type="checkbox"
-            checked={noMockScores}
-            onChange={(e) => setNoMockScores(e.target.checked)}
-            className="h-4 w-4"
-          />
-          <label className="text-sm text-slate-700">
-            I haven't taken placement mock tests yet
-          </label>
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <button onClick={() => router.back()} className="text-sm text-slate-500 hover:text-slate-700 mb-1 flex items-center gap-1">
+              ← Back
+            </button>
+          </div>
         </div>
+        <h1 className="text-2xl font-semibold mb-6">New Placement Prediction</h1>
 
-        {noMockScores && (
-          <p className="text-xs text-slate-500 mt-1">
-            Prediction will be based only on academic performance.
-          </p>
+        {/* Profile Data Display */}
+        {profileData && (
+          <div className="mb-8 p-5 bg-linear-to-br from-indigo-50 to-blue-50 border border-indigo-200 rounded-lg">
+            <p className="text-sm font-semibold text-indigo-900 mb-3">📚 Using Your Profile Data:</p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="bg-white p-3 rounded border border-indigo-100">
+                <p className="text-xs text-slate-600">CGPA</p>
+                <p className="text-lg font-bold text-indigo-700">{profileData.cgpa ? profileData.cgpa.toFixed(2) : 'N/A'}</p>
+              </div>
+              <div className="bg-white p-3 rounded border border-indigo-100">
+                <p className="text-xs text-slate-600">Attendance</p>
+                <p className="text-lg font-bold text-indigo-700">{profileData.attendance ? profileData.attendance.toFixed(1) : 'N/A'}%</p>
+              </div>
+              <div className="bg-white p-3 rounded border border-indigo-100">
+                <p className="text-xs text-slate-600">Internships</p>
+                <p className="text-lg font-bold text-indigo-700">{profileData.internships}</p>
+              </div>
+              <div className="bg-white p-3 rounded border border-indigo-100">
+                <p className="text-xs text-slate-600">Backlogs</p>
+                <p className="text-lg font-bold text-indigo-700">{profileData.historyOfBacklogs}</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-600 mt-3">
+              💡 Want to update these values?{" "}
+              <button
+                onClick={() => router.push("/student/profile")}
+                className="text-indigo-600 font-semibold hover:underline"
+              >
+                Edit Profile
+              </button>
+            </p>
+          </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {Object.entries(fieldConfig).map(([name, cfg]) => {
+        {/* Mock Test Scores Section */}
+        <div className="mb-6">
+          <h2 className="text-lg font-semibold text-slate-800 mb-1">📝 Mock Test Scores</h2>
+          <p className="text-sm text-slate-600 mb-4">
+            Enter your scores from placement mock tests to complete the prediction model.
+          </p>
+        </div>
 
-            if (
-              noMockScores &&
-              (name === "aptitudeScore" ||
-                name === "machineTestScore" ||
-                name === "mockInterviewScore")
-            ) {
-              return null;
-            }
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          {Object.entries(fieldConfig).map(([name, cfg]) => {
             const field = name as keyof FormState;
             const hasError = !!errors[field];
 
-            const showTestHeader = name === "aptitudeScore";
-
             return (
-              <>
-                {showTestHeader && (
-                  <div className="md:col-span-2 mt-4 mb-1">
-                    <p className="text-sm text-slate-600 font-medium">
-                      Enter your best score in the following test fields
-                    </p>
-                  </div>
+              <div key={name}>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  {cfg.label}
+                </label>
+
+                <input
+                  name={name}
+                  value={form[field]}
+                  onChange={handleChange}
+                  type="number"
+                  step={cfg.step}
+                  min={cfg.min}
+                  max={cfg.max}
+                  placeholder={`Between ${cfg.min} and ${cfg.max}`}
+                  className={`w-full border rounded-lg p-2.5 focus:outline-none focus:ring-2 no-spinner ${hasError
+                    ? "border-red-500 focus:ring-red-400"
+                    : "border-slate-300 focus:ring-indigo-500"
+                    }`}
+                />
+
+                {hasError && (
+                  <p className="text-xs text-red-600 mt-1">
+                    {errors[field]}
+                  </p>
                 )}
-
-                <div key={name}>
-                  <label className="block text-sm mb-1">
-                    {cfg.label}
-                  </label>
-
-                  <input
-                    name={name}
-                    value={form[field]}
-                    onChange={handleChange}
-                    type="number"
-                    step={cfg.step}
-                    min={cfg.min}
-                    max={cfg.max}
-                    className={`w-full border rounded-md p-2 no-spinner focus:outline-none ${hasError
-                      ? "border-red-500 focus:ring-1 focus:ring-red-500"
-                      : "border-slate-300 focus:ring-1 focus:ring-indigo-500"
-                      }`}
-                  />
-
-                  {hasError && (
-                    <p className="text-xs text-red-600 mt-1">
-                      {errors[field]}
-                    </p>
-                  )}
-                </div>
-              </>
+              </div>
             );
           })}
         </div>
@@ -266,9 +308,9 @@ export default function PredictPage() {
         <button
           onClick={handleSubmit}
           disabled={submitting}
-          className="w-full mt-6 bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+          className="w-full bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
-          {submitting ? "Predicting..." : "Predict Placement"}
+          {submitting ? "🔄 Predicting..." : "🚀 Predict Placement"}
         </button>
       </div>
 

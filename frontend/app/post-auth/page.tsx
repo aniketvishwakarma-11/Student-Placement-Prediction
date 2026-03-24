@@ -54,31 +54,10 @@ export default function PostAuth() {
         }
 
         if (role === "student") {
-          if (!profileCompleted) {
-            router.replace("/student/profile");
-            return;
-          }
-
-          try {
-            const resumeRes = await api.get("/resume/me", {
-              headers: { Authorization: `Bearer ${token}` },
-            });
-
-            const resume = resumeRes.data;
-            const IGNORED_KEYS = new Set(["_id", "clerkUserId", "__v", "createdAt", "updatedAt"]);
-            const meaningfulKeys = Object.keys(resume).filter(
-              (k) => !IGNORED_KEYS.has(k) && resume[k] !== null && resume[k] !== ""
-            );
-
-            router.replace(
-              meaningfulKeys.length > 0 ? "/student/dashboard" : "/student/profile"
-            );
-          } catch (err: any) {
-            if (err.response?.status === 404) {
-              router.replace("/student/profile");
-              return;
-            }
-            // 👇 Don't send to /unauthorized for resume errors — go to profile instead
+          // ✅ If profile completed, go to dashboard. Otherwise, go to profile page
+          if (profileCompleted) {
+            router.replace("/student/dashboard");
+          } else {
             router.replace("/student/profile");
           }
           return;

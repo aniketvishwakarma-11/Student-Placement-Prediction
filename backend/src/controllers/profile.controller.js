@@ -45,6 +45,10 @@ exports.saveProfile = async (req, res) => {
       hscMarks,
       diplomaMarks,
       isDiplomaStudent,
+      cgpa,
+      attendance,
+      internships,
+      historyOfBacklogs,
     } = req.body;
 
     const user = await User.findOne({ clerkUserId });
@@ -59,7 +63,7 @@ exports.saveProfile = async (req, res) => {
     user.stream = stream;
     user.hostel = hostel;
 
-    // Academic fields
+    // Academic fields (pre-university)
     user.sscMarks = sscMarks;
     user.isDiplomaStudent = isDiplomaStudent;
 
@@ -71,13 +75,27 @@ exports.saveProfile = async (req, res) => {
       user.diplomaMarks = undefined;
     }
 
-    // Profile completion check
+    // Profile data fields (current/ongoing academics)
+    user.cgpa = cgpa;
+    user.attendance = attendance;
+    user.internships = internships;
+    user.historyOfBacklogs = historyOfBacklogs;
+
+    // Profile completion check: requires all basic + academic + profile data
     if (
       age &&
       gender &&
       stream &&
       sscMarks &&
-      (isDiplomaStudent ? diplomaMarks : hscMarks)
+      (isDiplomaStudent ? diplomaMarks : hscMarks) &&
+      cgpa !== undefined &&
+      cgpa !== null &&
+      attendance !== undefined &&
+      attendance !== null &&
+      internships !== undefined &&
+      internships !== null &&
+      historyOfBacklogs !== undefined &&
+      historyOfBacklogs !== null
     ) {
       user.profileCompleted = true;
     }
@@ -131,18 +149,22 @@ exports.getProfile = async (req, res) => {
     });
   }
 
-  // 🔍 Check if academic data exists
-  const academicCompleted =
-    user.sscMarks &&
-    (user.isDiplomaStudent ? user.diplomaMarks : user.hscMarks);
-
+  // ✅ Return profileCompleted directly (already validated during save)
   return res.json({
     role: user.role,
-    profileCompleted: user.profileCompleted && academicCompleted,
+    profileCompleted: user.profileCompleted === true,
     sscMarks: user.sscMarks,
     hscMarks: user.hscMarks,
     diplomaMarks: user.diplomaMarks,
     isDiplomaStudent: user.isDiplomaStudent,
+    cgpa: user.cgpa,
+    attendance: user.attendance,
+    internships: user.internships,
+    historyOfBacklogs: user.historyOfBacklogs,
+    age: user.age,
+    gender: user.gender,
+    stream: user.stream,
+    hostel: user.hostel,
   });
 };
 

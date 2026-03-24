@@ -195,7 +195,7 @@ export default function StudentDashboard() {
 
         {/* ✨ OPPORTUNITIES BANNER */}
         {opportunities.length > 0 && (
-          <div className="mb-8 bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-300 rounded-xl p-6 shadow-md">
+          <div className="mb-8 bg-linear-to-r from-emerald-50 to-green-50 border-2 border-emerald-300 rounded-xl p-6 shadow-md">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h2 className="text-lg font-semibold text-emerald-900 mb-2">

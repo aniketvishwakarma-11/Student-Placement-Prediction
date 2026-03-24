@@ -112,16 +112,16 @@ gb_roc = cross_val_score(
 print("\nGradient Boosting ROC-AUC:", gb_roc)
 print("Mean Gradient Boosting ROC-AUC:", gb_roc.mean())
 
-# -------------------------
-# 9. Select Best Model
-# -------------------------
-if gb_roc.mean() > log_roc.mean():
-    print("\nGradient Boosting selected.")
-    gb_model.fit(X, y)
-    joblib.dump(gb_model, "models/mock_model.pkl")
-else:
-    print("\nLogistic Regression selected.")
-    log_model.fit(X, y)
-    joblib.dump(log_model, "models/mock_model.pkl")
+# # -------------------------
+# # 9. Select Best Model
+# # -------------------------
+# if gb_roc.mean() > log_roc.mean():
+#     print("\nGradient Boosting selected.")
+#     gb_model.fit(X, y)
+#     joblib.dump(gb_model, "models/mock_model.pkl")
+# else:
+#     print("\nLogistic Regression selected.")
+#     log_model.fit(X, y)
+#     joblib.dump(log_model, "models/mock_model.pkl")
 
 print("\nMock model saved successfully.")
