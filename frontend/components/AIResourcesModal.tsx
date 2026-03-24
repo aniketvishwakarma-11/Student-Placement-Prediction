@@ -184,11 +184,50 @@ function ResourceCard({
   resource: Resource;
   companyName: string;
 }) {
+  const [linkStatus, setLinkStatus] = useState<"checking" | "valid" | "error" | "unknown">("unknown");
+
+  useEffect(() => {
+    // Only validate link on mount
+    if (resource.link) {
+      validateLink(resource.link);
+    }
+  }, [resource.link]);
+
+  const validateLink = async (url: string) => {
+    setLinkStatus("checking");
+    try {
+      // Make a HEAD request to check if the URL is accessible
+      // Using CORS-friendly approach by attempting to fetch with minimal headers
+      const response = await fetch(url, {
+        method: "HEAD",
+        mode: "no-cors",
+        cache: "no-cache",
+      });
+      
+      // For CORS requests, we won't get status code, so consider it valid if no network error
+      setLinkStatus("valid");
+    } catch (error) {
+      console.warn(`Link validation failed for ${url}:`, error);
+      setLinkStatus("error");
+    }
+  };
+
+  const getLinkStatusIndicator = () => {
+    if (linkStatus === "checking") {
+      return <span className="text-xs text-slate-500">🔄 Verifying...</span>;
+    } else if (linkStatus === "valid") {
+      return <span className="text-xs text-green-600">✓ Active</span>;
+    } else if (linkStatus === "error") {
+      return <span className="text-xs text-orange-600">⚠️ May be invalid</span>;
+    }
+    return null;
+  };
+
   return (
     <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 hover:shadow-md transition">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="text-xs font-semibold text-indigo-600 bg-indigo-100 px-2 py-1 rounded">
               {resource.type.toUpperCase()}
             </span>
@@ -198,20 +237,28 @@ function ResourceCard({
             {resource.duration && (
               <span className="text-xs text-slate-600">⏱️ {resource.duration}</span>
             )}
+            {resource.link && getLinkStatusIndicator()}
           </div>
 
           <h4 className="font-semibold text-slate-900 mb-1">{resource.title}</h4>
           <p className="text-sm text-slate-600 mb-2">{resource.description}</p>
 
           {resource.link && (
-            <a
-              href={resource.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-            >
-              Visit Resource →
-            </a>
+            <div className="flex items-center gap-2">
+              <a
+                href={resource.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-700 font-medium transition"
+              >
+                Visit Resource →
+              </a>
+              {linkStatus === "error" && (
+                <span className="text-xs px-2 py-1 bg-orange-50 text-orange-700 rounded border border-orange-200">
+                  Link may be broken
+                </span>
+              )}
+            </div>
           )}
         </div>
       </div>

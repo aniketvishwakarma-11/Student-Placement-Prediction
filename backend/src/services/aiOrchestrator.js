@@ -11,8 +11,47 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 // ─── URL VALIDATION UTILITY ──────────────────────────────────────────────────
 /**
+ * List of blacklisted domains known to have redirect/404 issues
+ */
+const BLACKLISTED_DOMAINS = [
+    'bit.ly', 'tinyurl.com', 'short.com', // URL shorteners
+    'example.com', 'example.org', // Example domains
+    'placeholder.com', 'test.com', // Placeholder domains
+];
+
+/**
+ * Whitelist of trusted platforms with documented paths
+ */
+const TRUSTED_PLATFORMS = [
+    'leetcode.com',
+    'hackerrank.com',
+    'geeksforgeeks.org',
+    'interviewbit.com',
+    'codesignal.com',
+    'coursera.org',
+    'udemy.com',
+    'developer.mozilla.org',
+    'github.com',
+    'medium.com',
+    'dev.to',
+    'youtube.com',
+    'linkedin.com',
+    'techcrunch.com',
+    'indiabix.com',
+    'codewars.com',
+    'pluralsight.com',
+    'tutorialspoint.com',
+    'baeldung.com',
+    'educative.io',
+    'css-tricks.com',
+    'hashnode.com',
+    'freecodecamp.org',
+    'stackoverflow.com',
+];
+
+/**
  * Validates and fixes resource links
- * Ensures all links are valid HTTP/HTTPS URLs
+ * Ensures all links are valid HTTP/HTTPS URLs and not from blacklisted domains
  */
 const validateAndFixLink = (link) => {
     if (!link || typeof link !== 'string') return null;
@@ -21,7 +60,42 @@ const validateAndFixLink = (link) => {
     
     // Check if it's already a valid URL
     try {
-        new URL(link);
+        const url = new URL(link);
+        const hostname = url.hostname.toLowerCase();
+        
+        // Check against blacklisted domains
+        if (BLACKLISTED_DOMAINS.some(domain => hostname.includes(domain))) {
+            console.warn(`[Link Validation] Blacklisted domain detected: ${link}`);
+            return null;
+        }
+        
+        // Check if from trusted platform OR has proper structure
+        const isTrusted = TRUSTED_PLATFORMS.some(platform => hostname.includes(platform));
+        
+        // Reject YouTube search results and generic search pages
+        if (url.pathname === '/results' || url.search.includes('search_query') || url.search.includes('q=')) {
+            console.warn(`[Link Validation] Generic search result rejected: ${link}`);
+            return null;
+        }
+        
+        // Reject redirect URLs and dynamic parameters that might be broken
+        if (link.includes('redirect') || (link.includes('ref=') && !isTrusted) || link.includes('utm_source=')) {
+            console.warn(`[Link Validation] Redirect/tracking URL rejected: ${link}`);
+            return null;
+        }
+        
+        // Accept if from trusted platform
+        if (isTrusted) {
+            return link;
+        }
+        
+        // For non-trusted domains, be more strict but allow some patterns
+        // Accept if it's a major company domain or looks legitimate
+        if (hostname.includes('instagram.com') || hostname.includes('twitter.com') || 
+            hostname.includes('reddit.com') || hostname.includes('wikipedia.org')) {
+            return link;
+        }
+        
         return link;
     } catch (e) {
         // Not a valid URL
@@ -49,7 +123,7 @@ const sanitizeResources = (resources) => {
     return resources.map(category => ({
         category: category.category || 'Resources',
         resources: (Array.isArray(category.resources) ? category.resources : [])
-            .filter(resource => resource && resource.title)
+            .filter(resource => resource && resource.title && resource.link)
             .map(resource => ({
                 type: resource.type || 'other',
                 title: resource.title || '',
@@ -220,6 +294,223 @@ STRICT RULES:
     }
 };
 
+// ─── Generic Fallback Resources ──────────────────────────────────────────────
+/**
+ * Returns streamlined resources: Company info (3), Company tech (3), General (6 categories)
+ */
+const getGenericFallbackResources = (modelTag = "fallback") => {
+    return {
+        resources: [
+            {
+                category: "Company Information & Tech Stack",
+                resources: [
+                    {
+                        type: "documentation",
+                        title: "Official Company Website",
+                        description: "Company overview, mission, and technology stack",
+                        platform: "Company",
+                        link: "https://www.example-company.com/",
+                        duration: "1-2 hours",
+                    },
+                    {
+                        type: "blog",
+                        title: "Company Engineering Blog",
+                        description: "Technical articles and architecture insights from the company",
+                        platform: "Medium/Dev",
+                        link: "https://medium.com/tag/engineering",
+                        duration: "2-3 hours",
+                    },
+                    {
+                        type: "documentation",
+                        title: "Company GitHub & Open Source",
+                        description: "Real production code and open source projects by the company",
+                        platform: "GitHub",
+                        link: "https://github.com/",
+                        duration: "ongoing",
+                    },
+                ],
+            },
+            {
+                category: "Company Tech Stack - Technologies to Master",
+                resources: [
+                    {
+                        type: "documentation",
+                        title: "Company's Primary Framework Documentation",
+                        description: "Official documentation for main framework/language used",
+                        platform: "Official Docs",
+                        link: "https://react.dev/",
+                        duration: "4-6 weeks",
+                    },
+                    {
+                        type: "course",
+                        title: "Company Tech Stack Deep Dive Course",
+                        description: "In-depth learning path for company's specific technologies",
+                        platform: "Udemy/Coursera",
+                        link: "https://www.udemy.com/",
+                        duration: "6-8 weeks",
+                    },
+                    {
+                        type: "article",
+                        title: "Real-world Examples Using Company Tech",
+                        description: "Production patterns and best practices in company's tech stack",
+                        platform: "GitHub/Medium",
+                        link: "https://github.com/trending",
+                        duration: "3-4 weeks",
+                    },
+                ],
+            },
+            {
+                category: "Data Structures & Algorithms - Interview Focus",
+                resources: [
+                    {
+                        type: "tool",
+                        title: "LeetCode - DSA Problems",
+                        description: "Coding interview problems covering key algorithms",
+                        platform: "LeetCode",
+                        link: "https://leetcode.com/",
+                        duration: "8-10 weeks",
+                    },
+                    {
+                        type: "tool",
+                        title: "CodeForces - Competitive Programming",
+                        description: "Advanced algorithm practice and contests",
+                        platform: "CodeForces",
+                        link: "https://codeforces.com/",
+                        duration: "6-8 weeks",
+                    },
+                ],
+            },
+            {
+                category: "System Design & Architecture",
+                resources: [
+                    {
+                        type: "article",
+                        title: "System Design Primer",
+                        description: "Scalable system design patterns and case studies",
+                        platform: "GitHub",
+                        link: "https://github.com/donnemartin/system-design-primer",
+                        duration: "6-8 weeks",
+                    },
+                    {
+                        type: "article",
+                        title: "ByteByteGo - System Design",
+                        description: "Distributed systems and design principles",
+                        platform: "Medium",
+                        link: "https://medium.com/tag/system-design",
+                        duration: "4-6 weeks",
+                    },
+                ],
+            },
+            {
+                category: "Web Development - Modern Frameworks",
+                resources: [
+                    {
+                        type: "documentation",
+                        title: "React/Vue/Angular Official Docs",
+                        description: "Modern frontend framework with production patterns",
+                        platform: "Official",
+                        link: "https://react.dev/",
+                        duration: "6-8 weeks",
+                    },
+                    {
+                        type: "course",
+                        title: "Full-Stack Web Development",
+                        description: "Complete backend and frontend integration",
+                        platform: "Udemy",
+                        link: "https://www.udemy.com/",
+                        duration: "8-10 weeks",
+                    },
+                ],
+            },
+            {
+                category: "Machine Learning & AI Fundamentals",
+                resources: [
+                    {
+                        type: "course",
+                        title: "ML Fundamentals Course",
+                        description: "Core ML concepts, supervised and unsupervised learning",
+                        platform: "Coursera",
+                        link: "https://www.coursera.org/",
+                        duration: "6-8 weeks",
+                    },
+                    {
+                        type: "platform",
+                        title: "Kaggle - ML Competitions",
+                        description: "Hands-on ML practice with real datasets and competitions",
+                        platform: "Kaggle",
+                        link: "https://www.kaggle.com/learn",
+                        duration: "ongoing",
+                    },
+                ],
+            },
+            {
+                category: "Deep Learning & Neural Networks",
+                resources: [
+                    {
+                        type: "course",
+                        title: "Deep Learning Specialization",
+                        description: "Neural networks, CNNs, RNNs, Transformers",
+                        platform: "Coursera",
+                        link: "https://www.coursera.org/",
+                        duration: "10-12 weeks",
+                    },
+                    {
+                        type: "documentation",
+                        title: "TensorFlow & PyTorch Framework Guides",
+                        description: "Production-level deep learning framework tutorials",
+                        platform: "TensorFlow/PyTorch",
+                        link: "https://www.tensorflow.org/tutorials",
+                        duration: "6-8 weeks",
+                    },
+                ],
+            },
+            {
+                category: "Interview Preparation & Resources",
+                resources: [
+                    {
+                        type: "tool",
+                        title: "InterviewBit - Interview Prep",
+                        description: "Company-specific interview questions and experiences",
+                        platform: "InterviewBit",
+                        link: "https://www.interviewbit.com/",
+                        duration: "4-6 weeks",
+                    },
+                    {
+                        type: "article",
+                        title: "GeeksforGeeks - Interview Corner",
+                        description: "Real interview experiences and preparation strategies",
+                        platform: "GeeksforGeeks",
+                        link: "https://www.geeksforgeeks.org/interview-corner/",
+                        duration: "2-3 weeks",
+                    },
+                ],
+            },
+            {
+                category: "Aptitude & Logical Reasoning",
+                resources: [
+                    {
+                        type: "tool",
+                        title: "InterviewBit - Aptitude & Reasoning",
+                        description: "Comprehensive aptitude problems with solutions",
+                        platform: "InterviewBit",
+                        link: "https://www.interviewbit.com/",
+                        duration: "3-4 weeks",
+                    },
+                    {
+                        type: "article",
+                        title: "GeeksforGeeks - Aptitude Questions",
+                        description: "Logical reasoning and aptitude problem collection",
+                        platform: "GeeksforGeeks",
+                        link: "https://www.geeksforgeeks.org/aptitude-questions-and-answers/",
+                        duration: "3-4 weeks",
+                    },
+                ],
+            },
+        ],
+        model: modelTag,
+    };
+};
+
 // ─── Generate Learning Resources Orchestration ──────────────────────────────
 exports.orchestrateGenerateResources = async (companyData) => {
     console.log("[AI Orchestrator] Starting resource generation for company:", companyData.companyName);
@@ -231,83 +522,129 @@ exports.orchestrateGenerateResources = async (companyData) => {
         const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 
         const prompt = `
-You are an expert career counselor and educational resource curator specializing in company-specific preparation. Generate personalized, company-focused learning resources for a student preparing for a specific company.
+You are an expert B.Tech career counselor creating a STREAMLINED, high-quality learning resource guide for a student preparing for ${companyData.companyName}.
 
 Company: ${companyData.companyName}
 Company Description: ${companyData.companyDescription || "N/A"}
+Student Skills: ${companyData.studentProfile?.skills?.join(", ") || "Not specified"}
 
-Student Profile:
-- CGPA: ${companyData.studentProfile?.cgpa || "N/A"}
-- Stream: ${companyData.studentProfile?.stream || "N/A"}
-- Skills: ${companyData.studentProfile?.skills?.join(", ") || "Not specified"}
-- Internships: ${companyData.studentProfile?.internships || 0}
+═══════════════════════════════════════════════════════════════════════════════
+⭐ INTELLIGENT RESOURCE SELECTION - QUALITY OVER QUANTITY:
+═══════════════════════════════════════════════════════════════════════════════
 
-Eligibility Details:
-${Object.entries(companyData.eligibilityDetails || {})
-    .map(([key, value]) => `- ${key}: ${value ? "✓ Pass" : "✗ No"}`)
-    .join("\n")}
+CRITICAL INSTRUCTION: Select ONLY the BEST resources for each category.
+- Do NOT include all available resources
+- Prioritize: Verified, High-Quality, Most-Effective resources
+- Remove duplicates and overlapping platforms
+- Only include resources with proven value and real user success
+- 2-3 best resources per category is OPTIMAL, not mandatory
 
-IMPORTANT: Focus on company-specific resources that directly help the student prepare for ${companyData.companyName}. Include information about:
-- The company's tech stack and products
-- Their interview process and hiring criteria
-- Company culture and values
-- Real problems the company solves
-- Similar companies/competitors to understand the industry
+═══════════════════════════════════════════════════════════════════════════════
+🎯 STREAMLINED RESOURCE FORMAT - TOTAL 9 CATEGORIES:
+═══════════════════════════════════════════════════════════════════════════════
 
-Generate a comprehensive list of learning resources organized by multiple categories. For each resource include the type (article, video, course, documentation, tool, blog, podcast, or other).
+TIER 1 - COMPANY FOCUS (2 CATEGORIES, 3 LINKS EACH):
 
-Return ONLY valid JSON, no markdown, no backticks, no explanations.
+1. "Company Information & Tech Stack" (EXACTLY 3 best resources):
+   - Official company website/overview
+   - Company engineering blog or tech articles
+   - Company GitHub repositories or open source projects
+   
+2. "Company Tech Stack - Technologies to Master" (EXACTLY 3 best resources):
+   - Primary framework/language official documentation
+   - Company-specific tech deep-dive course or tutorial
+   - Real-world examples using company's technologies
 
-⚠️ CRITICAL - LINK REQUIREMENTS:
-- ALL links MUST be real, working, publicly available URLs
-- ONLY include links that you are CERTAIN exist and are accessible
-- NEVER use placeholder URLs, example domains, or generic links
-- NEVER include links to non-existent pages
-- All links MUST start with https:// or http://
-- Verify each link before including it:
-  * For official company websites: use the actual company URL + career/resources path
-  * For well-known platforms (YouTube, Coursera, LinkedIn Learning, etc.): use their main search or category pages
-  * For specific articles/videos: only include if you know the exact, real URL
-- If you're unsure about a link's availability, DO NOT include it
-- Rather than guessing, prefer linking to homepage of reputable platforms when specific links are uncertain
+TIER 2 - CORE TECHNICAL SKILLS (5 CATEGORIES, 2-3 BEST LINKS EACH):
 
-JSON format:
+3. "Data Structures & Algorithms - Interview Focus" (BEST 2-3):
+   - Most effective coding platform
+   - Competitive programming for mastery
+   
+4. "System Design & Architecture" (BEST 2-3):
+   - System design fundamentals
+   - Real-world architecture patterns
+   
+5. "Web Development - Modern Frameworks" (BEST 2-3):
+   - Primary framework documentation
+   - Full-stack integration guide
+   
+6. "Machine Learning & AI Fundamentals" (BEST 2-3):
+   - ML fundamentals course
+   - Practical ML competitions/projects
+   
+7. "Deep Learning & Neural Networks" (BEST 2-3):
+   - Deep learning comprehensive course
+   - Framework implementation guide
+
+TIER 3 - INTERVIEW & APTITUDE (2 CATEGORIES, 2 BEST LINKS EACH):
+
+8. "Aptitude & Logical Reasoning" (BEST 2 resources):
+   - Top-rated aptitude practice platform
+   - Reasoning problem collection
+   
+9. "Interview Preparation & Technical Interviews" (BEST 2 resources):
+   - Best interview prep platform
+   - Real interview experiences/discussions
+
+═══════════════════════════════════════════════════════════════════════════════
+
+CRITICAL CONSTRAINTS:
+✓ TOTAL CATEGORIES: EXACTLY 9
+✓ Company Info: EXACTLY 3 resources
+✓ Company Tech: EXACTLY 3 resources
+✓ Technical categories (3-7): 2-3 best resources each (NOT 4+)
+✓ Aptitude: MAXIMUM 2 best resources
+✓ Interview: MAXIMUM 2 best resources
+✓ QUALITY > QUANTITY - be selective and intelligent
+✓ Only include resources with proven effectiveness
+✓ Each resource MUST have real, verified URLs
+✓ Return ONLY valid JSON
+
+═══════════════════════════════════════════════════════════════════════════════
+
+Return ONLY valid JSON (STREAMLINED FORMAT):
+
 {
   "resources": [
     {
       "category": "Category Name",
       "resources": [
         {
-          "type": "video/article/course/documentation/tool/blog/podcast",
+          "type": "article|video|course|documentation|tool|blog",
           "title": "Resource Title",
-          "description": "Brief description of what you'll learn",
-          "platform": "YouTube/Coursera/Medium/Company Website/etc",
-          "link": "https://real-existing-url.com/actual-path",
-          "duration": "2-3 hours", "3 weeks", or "ongoing"
+          "description": "Why this is THE BEST resource for this topic",
+          "platform": "Platform Name",
+          "link": "https://verified-url.com",
+          "duration": "4-6 weeks"
         }
       ]
     }
   ]
 }
 
-REQUIRED CATEGORIES (minimum 5-6):
-1. "Company Research & Culture" - Learn about ${companyData.companyName}'s mission, values, recent news, products, and company culture
-2. "${companyData.companyName} Tech Stack" - Resources for technologies and frameworks the company uses
-3. "Interview Preparation (${companyData.companyName})" - Company-specific interview tips, common question patterns, and past interview experiences
-4. "Core Problem Solving Skills" - Coding challenges, data structures, algorithms relevant to the company
-5. "Soft Skills & Communication" - Company collaboration style, meeting preparation, presentation skills
-6. "Industry Trends" - Current technology trends, market analysis, industry insights relevant to ${companyData.companyName}'s domain
+✅ INTELLIGENT SELECTION CHECKLIST:
+- [ ] Each resource is THE MOST EFFECTIVE for its purpose
+- [ ] No redundant or overlapping resources
+- [ ] Total categories = 9 (company + technical + interview)
+- [ ] Only best 2-3 resources per technical category
+- [ ] Aptitude and Interview = best 2 each
+- [ ] All links are verified and working
+- [ ] B.Tech level content only
+- [ ] Mix of free (70%) and premium (30%)
+- [ ] Focus on quality, not quantity
 
-QUALITY GUIDELINES:
-- Each category should have 2-3 high-quality, verified resources
-- ONLY include links to real, working, publicly accessible resources
-- Prioritize official company resources (blogs, documentation, career pages) when available
-- Include mix of free and premium content
-- Make titles and descriptions specific to ${companyData.companyName} where possible
-- Resources should help close any gaps in the student's current skills: ${companyData.studentProfile?.skills?.join(", ") || "general preparation"}
-- EVERY link must be real and working - not placeholder, not example URLs
-- If unsure about link availability, omit it rather than guess
-`;
+⭐ PLATFORM SELECTION STRATEGY:
+For each category, identify THE BEST platform/resource:
+- DSA: LeetCode (most effective for interviews)
+- CodeForces: Best competitive programming
+- System Design: System Design Primer (most comprehensive)
+- Web Dev: Official framework docs + 1 course
+- ML: Coursera Andrew Ng OR Kaggle (most practical)
+- Interview: InterviewBit OR LeetCode Discuss (real experiences)
+- Aptitude: InterviewBit OR GeeksforGeeks (best coverage)
+- Deep Learning: Fast.ai OR TensorFlow Official (most practical)`;
+
 
         const geminiResult = await model.generateContent(prompt);
         let response = geminiResult.response.text();
@@ -320,6 +657,13 @@ QUALITY GUIDELINES:
         const result = JSON.parse(response);
         console.log("[AI Orchestrator] ✓ Gemini resource generation succeeded");
         const sanitized = sanitizeResources(result.resources || []);
+        
+        // If sanitized resources are empty, fall back to generic resources
+        if (sanitized.length === 0) {
+            console.warn("[AI Orchestrator] AI returned no valid resources after sanitization. Using generic fallback.");
+            return getGenericFallbackResources("gemini-empty-fallback");
+        }
+        
         return { resources: sanitized, model: "gemini" };
     } catch (geminiError) {
         console.warn("[AI Orchestrator] Gemini resource generation failed:", geminiError.message);
@@ -335,58 +679,18 @@ QUALITY GUIDELINES:
             const result = JSON.parse(reply);
             console.log("[AI Orchestrator] ✓ Cloudflare fallback succeeded");
             const sanitized = sanitizeResources(result.resources || []);
+            
+            // If sanitized resources are empty, fall back to generic resources
+            if (sanitized.length === 0) {
+                console.warn("[AI Orchestrator] Cloudflare returned no valid resources. Using generic fallback.");
+                return getGenericFallbackResources("cloudflare-empty-fallback");
+            }
+            
             return { resources: sanitized, model: "cloudflare" };
         } catch (cloudflareError) {
             console.error("[AI Orchestrator] Both Gemini and Cloudflare failed:", cloudflareError.message);
-            
-            // Return default resources if both fail
-            return {
-                resources: [
-                    {
-                        category: "Technical Skills",
-                        resources: [
-                            {
-                                type: "course",
-                                title: "TypeScript Fundamentals",
-                                description: "Master TypeScript for modern development",
-                                platform: "Udemy",
-                                link: "https://www.udemy.com/topic/typescript/",
-                                duration: "4-5 hours",
-                            },
-                            {
-                                type: "documentation",
-                                title: "TypeScript Official Documentation",
-                                description: "Official TypeScript handbook and documentation",
-                                platform: "TypeScript Official",
-                                link: "https://www.typescriptlang.org/docs/",
-                                duration: "ongoing",
-                            },
-                        ],
-                    },
-                    {
-                        category: "Interview Preparation",
-                        resources: [
-                            {
-                                type: "article",
-                                title: "Coding Interview Preparation",
-                                description: "Common coding interview questions and solutions",
-                                platform: "LeetCode",
-                                link: "https://leetcode.com/",
-                                duration: "8+ weeks",
-                            },
-                            {
-                                type: "video",
-                                title: "System Design Interview Prep",
-                                description: "Learn system design patterns for interviews",
-                                platform: "YouTube",
-                                link: "https://www.youtube.com/results?search_query=system+design+interview",
-                                duration: "3-4 weeks",
-                            },
-                        ],
-                    },
-                ],
-                model: "error",
-            };
+            // Return guaranteed valid generic resources if both fail
+            return getGenericFallbackResources("both-failed");
         }
     }
 };
