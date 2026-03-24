@@ -12,4 +12,7 @@ router.get("/", authMiddleware, getPredictions);
 router.post("/ai-analysis", authMiddleware, analyzeResultWithAI);
 router.post("/chat", authMiddleware, chatWithAI);
 
+
+
+
 module.exports = router;

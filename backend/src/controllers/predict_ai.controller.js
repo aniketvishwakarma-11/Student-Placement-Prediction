@@ -40,3 +40,4 @@ exports.chatWithAI = async (req, res) => {
         res.status(500).json({ error: "AI is overwhelmed right now. Try again in a minute." });
     }
 };
+

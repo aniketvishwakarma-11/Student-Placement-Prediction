@@ -4,10 +4,140 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 /**
  * AI Orchestrator - Handles fallback from Gemini to Cloudflare
- * Primary: Google Gemini (free tier: 15 RPM)
+ * Primary: Google Gemini (free tier: 15 RPM, 20 req/day for free tier models)
  * Fallback: Cloudflare Workers AI (free tier: 10k requests/day)
+ * Features: Rate limit detection, exponential backoff, request throttling, caching
  * Logs which model was used and any failures
  */
+
+// ─── RATE LIMIT & THROTTLING CONFIG ──────────────────────────────────────────
+const RATE_LIMIT_CONFIG = {
+    geminiRequestCount: 0,
+    geminiResetTime: null,
+    geminiQuotaLimit: 20, // Free tier daily limit for gemini-2.5-flash-lite
+    lastRequestTime: 0,
+    minRequestInterval: 500, // Min milliseconds between requests (throttle)
+};
+
+const RESOURCE_CACHE = new Map(); // Cache resources for 1 hour per company
+const CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
+
+/**
+ * Check if rate limited and if so, return retry-after time
+ */
+const isRateLimited = () => {
+    if (RATE_LIMIT_CONFIG.geminiResetTime && Date.now() < RATE_LIMIT_CONFIG.geminiResetTime) {
+        const waitMs = RATE_LIMIT_CONFIG.geminiResetTime - Date.now();
+        return { isLimited: true, waitMs, resetTime: new Date(RATE_LIMIT_CONFIG.geminiResetTime) };
+    }
+    return { isLimited: false, waitMs: 0 };
+};
+
+/**
+ * Handle Gemini rate limit error - extracts retry-after time
+ */
+const handleGeminiRateLimit = (error) => {
+    const errorStr = error.message || error.toString();
+    const retryMatch = errorStr.match(/Please retry in ([\d.]+)s/);
+    
+    if (retryMatch) {
+        const retrySeconds = parseFloat(retryMatch[1]);
+        const resetTime = Date.now() + (retrySeconds * 1000);
+        RATE_LIMIT_CONFIG.geminiResetTime = resetTime;
+        RATE_LIMIT_CONFIG.geminiRequestCount = RATE_LIMIT_CONFIG.geminiQuotaLimit; // Mark quota as full
+        
+        console.warn(`[Rate Limiter] Gemini API rate limited. Retry after ${retrySeconds.toFixed(2)}s (earliest: ${new Date(resetTime).toISOString()})`);
+        return { success: true, retryAfterSeconds: retrySeconds, resetTime };
+    }
+    
+    // If error mentions quota exceeded
+    if (errorStr.includes("quota") || errorStr.includes("429")) {
+        const resetTime = Date.now() + 60000; // Default 60 second back-off
+        RATE_LIMIT_CONFIG.geminiResetTime = resetTime;
+        RATE_LIMIT_CONFIG.geminiRequestCount = RATE_LIMIT_CONFIG.geminiQuotaLimit;
+        
+        console.warn(`[Rate Limiter] Gemini API quota exceeded. Default back-off 60s (earliest: ${new Date(resetTime).toISOString()})`);
+        return { success: true, retryAfterSeconds: 60, resetTime };
+    }
+    
+    return { success: false };
+};
+
+/**
+ * Throttle requests to avoid hitting rate limits
+ */
+const throttleRequest = async (minIntervalMs = RATE_LIMIT_CONFIG.minRequestInterval) => {
+    const now = Date.now();
+    const timeSinceLastRequest = now - RATE_LIMIT_CONFIG.lastRequestTime;
+    
+    if (timeSinceLastRequest < minIntervalMs) {
+        const waitMs = minIntervalMs - timeSinceLastRequest;
+        console.log(`[Throttle] Waiting ${waitMs}ms before next request...`);
+        await new Promise(resolve => setTimeout(resolve, waitMs));
+    }
+    
+    RATE_LIMIT_CONFIG.lastRequestTime = Date.now();
+};
+
+/**
+ * Get cached resources for a company
+ */
+const getCachedResources = (cacheKey) => {
+    const cached = RESOURCE_CACHE.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+        console.log(`[Cache] Found cached resources for ${cacheKey}, expires in ${Math.ceil((CACHE_TTL - (Date.now() - cached.timestamp)) / 1000)}s`);
+        return cached.data;
+    }
+    RESOURCE_CACHE.delete(cacheKey);
+    return null;
+};
+
+/**
+ * Set cached resources for a company
+ */
+const setCachedResources = (cacheKey, resources) => {
+    RESOURCE_CACHE.set(cacheKey, {
+        data: resources,
+        timestamp: Date.now()
+    });
+    console.log(`[Cache] Cached resources for ${cacheKey}`);
+};
+
+/**
+ * Get current rate limit status (useful for monitoring/admin)
+ */
+exports.getRateLimitStatus = () => {
+    const status = isRateLimited();
+    return {
+        isRateLimited: status.isLimited,
+        geminiRequestCount: RATE_LIMIT_CONFIG.geminiRequestCount,
+        geminiQuotaLimit: RATE_LIMIT_CONFIG.geminiQuotaLimit,
+        requestsRemaining: Math.max(0, RATE_LIMIT_CONFIG.geminiQuotaLimit - RATE_LIMIT_CONFIG.geminiRequestCount),
+        geminiResetTime: RATE_LIMIT_CONFIG.geminiResetTime ? new Date(RATE_LIMIT_CONFIG.geminiResetTime).toISOString() : null,
+        waitMs: status.waitMs,
+        cacheSize: RESOURCE_CACHE.size,
+    };
+};
+
+/**
+ * Reset rate limit state (for testing/admin purposes)
+ */
+exports.resetRateLimitState = () => {
+    console.log("[Admin] Resetting rate limit state...");
+    RATE_LIMIT_CONFIG.geminiRequestCount = 0;
+    RATE_LIMIT_CONFIG.geminiResetTime = null;
+    RATE_LIMIT_CONFIG.lastRequestTime = 0;
+    return exports.getRateLimitStatus();
+};
+
+/**
+ * Clear resource cache (for testing/admin purposes)
+ */
+exports.clearResourceCache = () => {
+    console.log(`[Admin] Clearing resource cache (${RESOURCE_CACHE.size} entries)...`);
+    RESOURCE_CACHE.clear();
+    return { cacheCleared: true, entriesCleared: RESOURCE_CACHE.size };
+};
 
 // ─── URL VALIDATION UTILITY ──────────────────────────────────────────────────
 /**
@@ -141,8 +271,23 @@ const sanitizeResources = (resources) => {
 exports.orchestrateAnalyzeResult = async (resultData) => {
     console.log("[AI Orchestrator] Starting result analysis...");
 
+    // ✓ Check if rate limited
+    const rateLimitStatus = isRateLimited();
+    if (rateLimitStatus.isLimited) {
+        console.warn(`[AI Orchestrator] ⚠️ Rate limited. Skipping Gemini. Using Cloudflare. Retry after ${rateLimitStatus.waitMs}ms`);
+        try {
+            const result = await analyzeResultWithCloudflare(resultData);
+            console.log("[AI Orchestrator] ✓ Cloudflare fallback succeeded");
+            return { result, model: "cloudflare" };
+        } catch (cloudflareError) {
+            console.error("[AI Orchestrator] Both Gemini and Cloudflare failed:", cloudflareError.message);
+            throw new Error("All AI models failed. Please try again later.");
+        }
+    }
+
     // Try Gemini first
     try {
+        await throttleRequest();
         console.log("[AI Orchestrator] Attempting Gemini...");
         const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
         const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
@@ -183,9 +328,15 @@ ${JSON.stringify(resultData)}
 
         const result = JSON.parse(response);
         console.log("[AI Orchestrator] ✓ Gemini succeeded");
+        RATE_LIMIT_CONFIG.geminiRequestCount++;
         return { result, model: "gemini" };
     } catch (geminiError) {
-        console.warn("[AI Orchestrator] Gemini failed:", geminiError.message);
+        const errorMsg = geminiError.message || geminiError.toString();
+        
+        if (errorMsg.includes("429") || errorMsg.includes("quota")) {
+            handleGeminiRateLimit(geminiError);
+        }
+        console.warn("[AI Orchestrator] Gemini failed:", errorMsg);
 
         // Fallback to Cloudflare
         try {
@@ -204,14 +355,47 @@ ${JSON.stringify(resultData)}
 exports.orchestrateAnalyzeResume = async (resumeData) => {
     console.log("[AI Orchestrator] Starting resume analysis...");
 
+    // ✓ Check if rate limited
+    const rateLimitStatus = isRateLimited();
+    if (rateLimitStatus.isLimited) {
+        console.warn(`[AI Orchestrator] ⚠️ Rate limited. Skipping Gemini. Using Cloudflare. Retry after ${rateLimitStatus.waitMs}ms`);
+        try {
+            const result = await analyzeResumeWithCloudflare(resumeData);
+            console.log("[AI Orchestrator] ✓ Cloudflare fallback succeeded");
+            return { result, model: "cloudflare" };
+        } catch (cloudflareError) {
+            console.error("[AI Orchestrator] Both Gemini and Cloudflare failed:", cloudflareError.message);
+            return {
+                result: {
+                    atsScore: 0,
+                    overallFeedback: "AI analysis failed. Please try again.",
+                    sectionScores: { skills: 0, experience: 0, projects: 0, education: 0 },
+                    strengths: [],
+                    weaknesses: [],
+                    suggestions: ["AI is overwhelmed right now. Try again in a minute."],
+                    keywordsFound: [],
+                    keywordsMissing: [],
+                },
+                model: "error",
+            };
+        }
+    }
+
     // Try Gemini first
     try {
+        await throttleRequest();
         console.log("[AI Orchestrator] Attempting Gemini...");
         const result = await analyzeResumeWithGemini(resumeData);
         console.log("[AI Orchestrator] ✓ Gemini succeeded");
+        RATE_LIMIT_CONFIG.geminiRequestCount++;
         return { result, model: "gemini" };
     } catch (geminiError) {
-        console.warn("[AI Orchestrator] Gemini failed:", geminiError.message);
+        const errorMsg = geminiError.message || geminiError.toString();
+        
+        if (errorMsg.includes("429") || errorMsg.includes("quota")) {
+            handleGeminiRateLimit(geminiError);
+        }
+        console.warn("[AI Orchestrator] Gemini failed:", errorMsg);
 
         // Fallback to Cloudflare
         try {
@@ -254,8 +438,23 @@ STRICT RULES:
 - Keep responses concise — max 3-4 sentences unless they ask for a detailed plan.
 `;
 
+    // ✓ Check if rate limited
+    const rateLimitStatus = isRateLimited();
+    if (rateLimitStatus.isLimited) {
+        console.warn(`[AI Orchestrator] ⚠️ Rate limited. Skipping Gemini. Using Cloudflare. Retry after ${rateLimitStatus.waitMs}ms`);
+        try {
+            const reply = await chatWithCloudflare(systemContext, history, message);
+            console.log("[AI Orchestrator] ✓ Cloudflare chat fallback succeeded");
+            return { reply, model: "cloudflare" };
+        } catch (cloudflareError) {
+            console.error("[AI Orchestrator] Both Gemini and Cloudflare chat failed:", cloudflareError.message);
+            throw new Error("AI is overwhelmed right now. Try again in a minute.");
+        }
+    }
+
     // Try Gemini first
     try {
+        await throttleRequest();
         console.log("[AI Orchestrator] Attempting Gemini chat...");
         const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
         const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
@@ -277,9 +476,15 @@ STRICT RULES:
         const gResult = await chat.sendMessage(message);
         const reply = gResult.response.text();
         console.log("[AI Orchestrator] ✓ Gemini chat succeeded");
+        RATE_LIMIT_CONFIG.geminiRequestCount++;
         return { reply, model: "gemini" };
     } catch (geminiError) {
-        console.warn("[AI Orchestrator] Gemini chat failed:", geminiError.message);
+        const errorMsg = geminiError.message || geminiError.toString();
+        
+        if (errorMsg.includes("429") || errorMsg.includes("quota")) {
+            handleGeminiRateLimit(geminiError);
+        }
+        console.warn("[AI Orchestrator] Gemini chat failed:", errorMsg);
 
         // Fallback to Cloudflare
         try {
@@ -513,18 +718,39 @@ const getGenericFallbackResources = (modelTag = "fallback") => {
 
 // ─── Generate Learning Resources Orchestration ──────────────────────────────
 exports.orchestrateGenerateResources = async (companyData) => {
-    console.log("[AI Orchestrator] Starting resource generation for company:", companyData.companyName);
+    const companyName = companyData.companyName || "Unknown";
+    const cacheKey = `resources_${companyName.toLowerCase().replace(/\s+/g, "_")}`;
+    
+    console.log(`[AI Orchestrator] Starting resource generation for company: ${companyName}`);
 
-    // Try Gemini first
+    // ✓ Check cache first
+    const cachedResources = getCachedResources(cacheKey);
+    if (cachedResources) {
+        return { resources: cachedResources, model: "cache" };
+    }
+
+    // ✓ Check if rate limited
+    const rateLimitStatus = isRateLimited();
+    if (rateLimitStatus.isLimited) {
+        console.warn(`[AI Orchestrator] ⚠️ Rate limited. Cannot use Gemini. Using verified resource library instead. Retry after ${rateLimitStatus.waitMs}ms`);
+        // Skip to verified resources (no API call)
+        const verifiedResources = require("./cloudflare").generateVerifiedResources(companyName);
+        setCachedResources(cacheKey, verifiedResources.resources);
+        return { resources: verifiedResources.resources, model: "verified-library" };
+    }
+
+    // Try Gemini first (with throttling)
     try {
+        await throttleRequest();
         console.log("[AI Orchestrator] Attempting Gemini for resource generation...");
+        
         const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
         const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 
         const prompt = `
-You are an expert B.Tech career counselor creating a STREAMLINED, high-quality learning resource guide for a student preparing for ${companyData.companyName}.
+You are an expert B.Tech career counselor creating a STREAMLINED, high-quality learning resource guide for a student preparing for ${companyName}.
 
-Company: ${companyData.companyName}
+Company: ${companyName}
 Company Description: ${companyData.companyDescription || "N/A"}
 Student Skills: ${companyData.studentProfile?.skills?.join(", ") || "Not specified"}
 
@@ -661,12 +887,24 @@ For each category, identify THE BEST platform/resource:
         // If sanitized resources are empty, fall back to generic resources
         if (sanitized.length === 0) {
             console.warn("[AI Orchestrator] AI returned no valid resources after sanitization. Using generic fallback.");
-            return getGenericFallbackResources("gemini-empty-fallback");
+            const fallbackResources = getGenericFallbackResources("gemini-empty-fallback");
+            setCachedResources(cacheKey, fallbackResources.resources);
+            return { resources: fallbackResources.resources, model: "gemini-empty-fallback" };
         }
         
+        RATE_LIMIT_CONFIG.geminiRequestCount++;
+        setCachedResources(cacheKey, sanitized);
         return { resources: sanitized, model: "gemini" };
     } catch (geminiError) {
-        console.warn("[AI Orchestrator] Gemini resource generation failed:", geminiError.message);
+        const errorMsg = geminiError.message || geminiError.toString();
+        
+        // Check if it's a rate limit error
+        if (errorMsg.includes("429") || errorMsg.includes("quota") || errorMsg.includes("Too Many Requests")) {
+            const rateLimitInfo = handleGeminiRateLimit(geminiError);
+            console.warn(`[AI Orchestrator] Gemini rate limit detected. ${rateLimitInfo.success ? `Will retry after ${rateLimitInfo.retryAfterSeconds}s` : "Could not extract retry info"}`);
+        } else {
+            console.warn("[AI Orchestrator] Gemini resource generation failed:", errorMsg);
+        }
 
         // Fallback to Cloudflare
         try {
@@ -674,23 +912,31 @@ For each category, identify THE BEST platform/resource:
             const reply = await chatWithCloudflare(
                 "You are an expert career counselor.",
                 [],
-                `Generate learning resources for a student preparing for ${companyData.companyName} in JSON format with categories and resources array. IMPORTANT: Only include real, working, publicly available URLs that actually exist. Do not use placeholder or example links. Every link must start with https:// or http:// and be verified as real. Return only valid JSON.`
+                `Generate learning resources for a student preparing for ${companyName} in JSON format with categories and resources array. IMPORTANT: Only include real, working, publicly available URLs that actually exist. Do not use placeholder or example links. Every link must start with https:// or http:// and be verified as real. Return only valid JSON.`
             );
             const result = JSON.parse(reply);
-            console.log("[AI Orchestrator] ✓ Cloudflare fallback succeeded");
+            console.log("[AI Orchestrator] ✓ Cloudflare succeeded");
             const sanitized = sanitizeResources(result.resources || []);
             
-            // If sanitized resources are empty, fall back to generic resources
-            if (sanitized.length === 0) {
-                console.warn("[AI Orchestrator] Cloudflare returned no valid resources. Using generic fallback.");
-                return getGenericFallbackResources("cloudflare-empty-fallback");
+            // If sanitized resources are valid, return them
+            if (sanitized.length > 0) {
+                console.log("[AI Orchestrator] ✓ Cloudflare returned valid resources");
+                setCachedResources(cacheKey, sanitized);
+                return { resources: sanitized, model: "cloudflare" };
             }
             
-            return { resources: sanitized, model: "cloudflare" };
+            // If Cloudflare returned no valid resources, fall back to verified library
+            console.warn("[AI Orchestrator] Cloudflare returned no valid resources. Using verified library...");
+            const verifiedResources = require("./cloudflare").generateVerifiedResources(companyName);
+            setCachedResources(cacheKey, verifiedResources.resources);
+            return { resources: verifiedResources.resources, model: "verified-library" };
         } catch (cloudflareError) {
-            console.error("[AI Orchestrator] Both Gemini and Cloudflare failed:", cloudflareError.message);
-            // Return guaranteed valid generic resources if both fail
-            return getGenericFallbackResources("both-failed");
+            console.error("[AI Orchestrator] Cloudflare failed:", cloudflareError.message);
+            // Fall back to verified library
+            console.log("[AI Orchestrator] Using verified library as fallback...");
+            const verifiedResources = require("./cloudflare").generateVerifiedResources(companyName);
+            setCachedResources(cacheKey, verifiedResources.resources);
+            return { resources: verifiedResources.resources, model: "verified-library" };
         }
     }
 };

@@ -4,6 +4,7 @@ const authMiddleware = require("./middleware/auth");
 const profileRoutes = require("./routes/profile.routes");
 const resumeRoutes = require("./routes/resume.routes.js");
 const aiRoutes = require("./routes/ai.js");
+const aiOrchestrator = require("./services/aiOrchestrator");
 
 
 const app = express();
@@ -33,7 +34,6 @@ app.get("/api/protected", authMiddleware, (req, res) => {
     clerkUserId: req.clerkUserId,
   });
 });
-
 
 
 module.exports = app;
