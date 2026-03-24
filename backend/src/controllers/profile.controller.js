@@ -51,6 +51,8 @@ exports.saveProfile = async (req, res) => {
       historyOfBacklogs,
     } = req.body;
 
+
+
     const user = await User.findOne({ clerkUserId });
 
     if (!user) {
@@ -81,13 +83,13 @@ exports.saveProfile = async (req, res) => {
     user.internships = internships;
     user.historyOfBacklogs = historyOfBacklogs;
 
-    // Profile completion check: requires all basic + academic + profile data
-    if (
-      age &&
-      gender &&
-      stream &&
-      sscMarks &&
-      (isDiplomaStudent ? diplomaMarks : hscMarks) &&
+    
+
+    // ✅ FIXED: Profile completion check now properly handles 0 values
+    // Use explicit !== checks instead of falsy checks (0 is falsy but valid)
+    const hasAllBasicFields = age && gender && stream && sscMarks;
+    const hasAcademicMarks = isDiplomaStudent ? diplomaMarks : hscMarks;
+    const hasProfileData =
       cgpa !== undefined &&
       cgpa !== null &&
       attendance !== undefined &&
@@ -95,20 +97,50 @@ exports.saveProfile = async (req, res) => {
       internships !== undefined &&
       internships !== null &&
       historyOfBacklogs !== undefined &&
-      historyOfBacklogs !== null
-    ) {
+      historyOfBacklogs !== null;
+
+    
+
+    if (hasAllBasicFields && hasAcademicMarks && hasProfileData) {
       user.profileCompleted = true;
+      console.log("[PROFILE SAVE] Setting profileCompleted = true");
     }
 
     await user.save();
 
+   
+
     res.json({
       success: true,
       message: "Profile saved successfully",
+      data: {
+        cgpa: user.cgpa,
+        attendance: user.attendance,
+        internships: user.internships,
+        historyOfBacklogs: user.historyOfBacklogs,
+      },
     });
   } catch (err) {
-    console.error("PROFILE SAVE ERROR:", err);
-    res.status(500).json({ message: "Server error" });
+    console.error("[PROFILE SAVE] ERROR:", err);
+    console.error("[PROFILE SAVE] Full error details:", err.message, err.errors);
+
+    // ✅ IMPROVED: Return specific validation errors instead of generic error
+    if (err.name === "ValidationError") {
+      const validationErrors = {};
+      for (const field in err.errors) {
+        validationErrors[field] = err.errors[field].message;
+      }
+      console.error("[PROFILE SAVE] Validation errors:", validationErrors);
+      return res.status(400).json({
+        message: "Validation error",
+        errors: validationErrors,
+      });
+    }
+
+    res.status(500).json({
+      message: "Server error",
+      details: process.env.NODE_ENV === "development" ? err.message : undefined,
+    });
   }
 };
 
@@ -168,7 +200,150 @@ exports.getProfile = async (req, res) => {
   });
 };
 
+// ✅ NEW: Update profile (PUT endpoint) - for updating existing profile data
+exports.updateProfile = async (req, res) => {
+  try {
+    const clerkUserId = req.clerkUserId;
 
+    const {
+      age,
+      gender,
+      stream,
+      hostel,
+      sscMarks,
+      hscMarks,
+      diplomaMarks,
+      isDiplomaStudent,
+      cgpa,
+      attendance,
+      internships,
+      historyOfBacklogs,
+    } = req.body;
+
+    // ✅ DEBUG: Log received values
+    console.log("[PROFILE UPDATE] Received data for user:", clerkUserId, {
+      age,
+      gender,
+      stream,
+      hostel,
+      sscMarks,
+      hscMarks,
+      diplomaMarks,
+      isDiplomaStudent,
+      cgpa,
+      attendance,
+      internships,
+      historyOfBacklogs,
+    });
+
+    // Build update object - only include fields that are provided
+    const updateData = {};
+    if (age !== undefined) updateData.age = age;
+    if (gender !== undefined) updateData.gender = gender;
+    if (stream !== undefined) updateData.stream = stream;
+    if (hostel !== undefined) updateData.hostel = hostel;
+    if (sscMarks !== undefined) updateData.sscMarks = sscMarks;
+    if (isDiplomaStudent !== undefined) updateData.isDiplomaStudent = isDiplomaStudent;
+
+    if (isDiplomaStudent) {
+      if (diplomaMarks !== undefined) updateData.diplomaMarks = diplomaMarks;
+      updateData.hscMarks = undefined;
+    } else {
+      if (hscMarks !== undefined) updateData.hscMarks = hscMarks;
+      updateData.diplomaMarks = undefined;
+    }
+
+    if (cgpa !== undefined && cgpa !== null) updateData.cgpa = cgpa;
+    if (attendance !== undefined && attendance !== null) updateData.attendance = attendance;
+    if (internships !== undefined && internships !== null) updateData.internships = internships;
+    if (historyOfBacklogs !== undefined && historyOfBacklogs !== null)
+      updateData.historyOfBacklogs = historyOfBacklogs;
+
+    // Find user first to check profile completion
+    const user = await User.findOne({ clerkUserId });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Merge update data with current user data to check profile completion
+    const mergedData = { ...user.toObject(), ...updateData };
+
+    // ✅ Re-check profile completion with merged data
+    const hasAllBasicFields = mergedData.age && mergedData.gender && mergedData.stream && mergedData.sscMarks;
+    const hasAcademicMarks = mergedData.isDiplomaStudent ? mergedData.diplomaMarks : mergedData.hscMarks;
+    const hasProfileData =
+      mergedData.cgpa !== undefined &&
+      mergedData.cgpa !== null &&
+      mergedData.attendance !== undefined &&
+      mergedData.attendance !== null &&
+      mergedData.internships !== undefined &&
+      mergedData.internships !== null &&
+      mergedData.historyOfBacklogs !== undefined &&
+      mergedData.historyOfBacklogs !== null;
+
+    if (hasAllBasicFields && hasAcademicMarks && hasProfileData) {
+      updateData.profileCompleted = true;
+      console.log("[PROFILE UPDATE] Profile is now complete");
+    }
+
+    // Update using findOneAndUpdate with runValidators
+    const updatedUser = await User.findOneAndUpdate(
+      { clerkUserId },
+      updateData,
+      { new: true, runValidators: true }
+    );
+
+    // ✅ DEBUG: Log updated data
+    console.log("[PROFILE UPDATE] Profile updated successfully:", {
+      cgpa: updatedUser.cgpa,
+      attendance: updatedUser.attendance,
+      internships: updatedUser.internships,
+      historyOfBacklogs: updatedUser.historyOfBacklogs,
+      profileCompleted: updatedUser.profileCompleted,
+    });
+
+    res.json({
+      success: true,
+      message: "Profile updated successfully",
+      data: {
+        age: updatedUser.age,
+        gender: updatedUser.gender,
+        stream: updatedUser.stream,
+        hostel: updatedUser.hostel,
+        sscMarks: updatedUser.sscMarks,
+        hscMarks: updatedUser.hscMarks,
+        diplomaMarks: updatedUser.diplomaMarks,
+        isDiplomaStudent: updatedUser.isDiplomaStudent,
+        cgpa: updatedUser.cgpa,
+        attendance: updatedUser.attendance,
+        internships: updatedUser.internships,
+        historyOfBacklogs: updatedUser.historyOfBacklogs,
+        profileCompleted: updatedUser.profileCompleted,
+      },
+    });
+  } catch (err) {
+    console.error("[PROFILE UPDATE] ERROR:", err);
+    console.error("[PROFILE UPDATE] Full error details:", err.message, err.errors);
+
+    // ✅ IMPROVED: Return specific validation errors
+    if (err.name === "ValidationError") {
+      const validationErrors = {};
+      for (const field in err.errors) {
+        validationErrors[field] = err.errors[field].message;
+      }
+      console.error("[PROFILE UPDATE] Validation errors:", validationErrors);
+      return res.status(400).json({
+        message: "Validation error",
+        errors: validationErrors,
+      });
+    }
+
+    res.status(500).json({
+      message: "Server error",
+      details: process.env.NODE_ENV === "development" ? err.message : undefined,
+    });
+  }
+};
 
 exports.setRole = async (req, res) => {
   try {

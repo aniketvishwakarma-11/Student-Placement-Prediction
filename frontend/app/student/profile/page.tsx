@@ -60,7 +60,8 @@ export default function StudentProfile() {
           return;
         }
 
-        // ✅ Pre-populate existing data on the form
+        // ✅ FIXED: Pre-populate existing data - properly handle 0 values
+        // Use !== undefined check instead of falsy check so 0 is treated as valid
         if (res.data.age) setAge(String(res.data.age));
         if (res.data.gender) setGender(res.data.gender);
         if (res.data.stream) setStream(res.data.stream);
@@ -69,10 +70,11 @@ export default function StudentProfile() {
         if (res.data.sscMarks) setSscMarks(String(res.data.sscMarks));
         if (res.data.hscMarks) setHscMarks(String(res.data.hscMarks));
         if (res.data.diplomaMarks) setDiplomaMarks(String(res.data.diplomaMarks));
-        if (res.data.cgpa) setCgpa(String(res.data.cgpa));
-        if (res.data.attendance) setAttendance(String(res.data.attendance));
-        if (res.data.internships !== undefined) setInternships(String(res.data.internships));
-        if (res.data.historyOfBacklogs !== undefined) setHistoryOfBacklogs(String(res.data.historyOfBacklogs));
+        // ✅ FIXED: Handle numeric fields that can be 0
+        if (res.data.cgpa !== undefined && res.data.cgpa !== null) setCgpa(String(res.data.cgpa));
+        if (res.data.attendance !== undefined && res.data.attendance !== null) setAttendance(String(res.data.attendance));
+        if (res.data.internships !== undefined && res.data.internships !== null) setInternships(String(res.data.internships));
+        if (res.data.historyOfBacklogs !== undefined && res.data.historyOfBacklogs !== null) setHistoryOfBacklogs(String(res.data.historyOfBacklogs));
 
         setLoading(false);
       } catch (err) {
@@ -130,8 +132,9 @@ export default function StudentProfile() {
         return;
       }
 
-      // ✅ Validate profile data fields
-      if (!cgpa || !attendance || internships === "" || historyOfBacklogs === "") {
+      // ✅ FIXED: Properly validate numeric fields - 0 is a valid value
+      // Use !== "" check instead of falsy check
+      if (cgpa === "" || attendance === "" || internships === "" || historyOfBacklogs === "") {
         setError("Please fill in all profile data fields (CGPA, Attendance, Internships, Backlogs).");
         return;
       }
@@ -148,30 +151,75 @@ export default function StudentProfile() {
 
       const token = await getToken({ template: "backend" });
 
-      await api.post(
-        "/profile",
-        {
-          age: Number(age),
-          gender,
-          stream,
-          hostel,
-          sscMarks: Number(sscMarks),
-          hscMarks: isDiplomaStudent ? undefined : Number(hscMarks),
-          diplomaMarks: isDiplomaStudent ? Number(diplomaMarks) : undefined,
-          isDiplomaStudent,
-          cgpa: Number(cgpa),
-          attendance: Number(attendance),
-          internships: Number(internships),
-          historyOfBacklogs: Number(historyOfBacklogs),
-        },
-        {
+      const profileData = {
+        age: Number(age),
+        gender,
+        stream,
+        hostel,
+        sscMarks: Number(sscMarks),
+        hscMarks: isDiplomaStudent ? undefined : Number(hscMarks),
+        diplomaMarks: isDiplomaStudent ? Number(diplomaMarks) : undefined,
+        isDiplomaStudent,
+        cgpa: Number(cgpa),
+        attendance: Number(attendance),
+        internships: Number(internships),
+        historyOfBacklogs: Number(historyOfBacklogs),
+      };
+
+      // ✅ Try POST first (creation), fallback to PUT if already exists
+      let response;
+      try {
+        response = await api.post("/profile", profileData, {
           headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch (postErr: any) {
+        // If profile already exists, POST might fail - try PUT instead
+        if (postErr.response?.status === 400 || postErr.response?.status === 422) {
+          console.log("[Profile] POST failed, attempting PUT...");
+          response = await api.put("/profile", profileData, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        } else {
+          throw postErr;
         }
-      );
+      }
+
+      // ✅ Verify what was actually saved by re-fetching
+      const verifyRes = await api.get("/profile", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      console.log("[Profile] Saved data verified:", {
+        internships: verifyRes.data.internships,
+        cgpa: verifyRes.data.cgpa,
+        attendance: verifyRes.data.attendance,
+        historyOfBacklogs: verifyRes.data.historyOfBacklogs,
+      });
+
+      // ✅ Update UI to reflect saved state
+      if (verifyRes.data.cgpa !== undefined && verifyRes.data.cgpa !== null) {
+        setCgpa(String(verifyRes.data.cgpa));
+      }
+      if (verifyRes.data.attendance !== undefined && verifyRes.data.attendance !== null) {
+        setAttendance(String(verifyRes.data.attendance));
+      }
+      if (verifyRes.data.internships !== undefined && verifyRes.data.internships !== null) {
+        setInternships(String(verifyRes.data.internships));
+      }
+      if (verifyRes.data.historyOfBacklogs !== undefined && verifyRes.data.historyOfBacklogs !== null) {
+        setHistoryOfBacklogs(String(verifyRes.data.historyOfBacklogs));
+      }
 
       router.replace("/student/dashboard");
-    } catch (err) {
-      setError("Failed to save profile. Please try again.");
+    } catch (err: any) {
+      console.error("[Profile] Save error:", err);
+      // ✅ IMPROVED: Display backend validation errors
+      const errorMsg = err.response?.data?.errors
+        ? Object.entries(err.response.data.errors)
+            .map(([field, msg]) => `${field}: ${msg}`)
+            .join(", ")
+        : err.response?.data?.message || "Failed to save profile. Please try again.";
+      setError(errorMsg);
     } finally {
       setSaving(false);
     }
