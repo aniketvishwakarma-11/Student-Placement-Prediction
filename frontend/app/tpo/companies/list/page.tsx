@@ -160,7 +160,7 @@ export default function CompaniesListPage() {
               </button>
 
               <button
-                onClick={() => signOut(() => router.push("/sign-in"))}
+                onClick={handleLogout}
                 className="flex-1 md:flex-none bg-slate-600 text-white px-4 py-2 rounded-lg hover:bg-slate-700 transition text-sm"
               >
                 Logout
@@ -225,7 +225,7 @@ export default function CompaniesListPage() {
             </button>
 
             <button
-              onClick={() => signOut(() => router.push("/sign-in"))}
+              onClick={handleLogout}
               className="flex-1 md:flex-none bg-slate-600 text-white px-4 py-2 rounded-lg hover:bg-slate-700 transition text-sm"
             >
               Logout
