@@ -31,8 +31,8 @@ const videoLibrary = {
   ],
   "Machine Test": [
     { level: "Beginner", min: 0, max: 10, title: "DSA Basics for Beginners", channel: "CodeWithHarry", url: "https://www.youtube.com/watch?v=8hly31xKli0" },
-    { level: "Intermediate", min: 11, max: 20, title: "Machine Coding Round Preparation", channel: "Maddy Zhang", url: "https://youtu.be/3mpavnlrXQM" },
-    { level: "Advanced", min: 21, max: 30, title: "Advanced Coding Interview Problems", channel: "Sahil Agrawaal", url: "https://youtu.be/UAg5zf0lNKk" },
+    { level: "Intermediate", min: 4, max: 7, title: "Machine Coding Round Preparation", channel: "Maddy Zhang", url: "https://youtu.be/3mpavnlrXQM" },
+    { level: "Advanced", min: 8, max: 10, title: "Advanced Coding Interview Problems", channel: "Sahil Agrawaal", url: "https://youtu.be/UAg5zf0lNKk" },
   ],
   Interview: [
     { level: "Beginner", min: 0, max: 30, title: "HR Interview Questions for Freshers", channel: "Simplilearn", url: "https://www.youtube.com/watch?v=1mHjMNZZvFo" },
@@ -139,14 +139,14 @@ export default function ResultClient() {
     // Skill-specific strengths
     const skillAreas = [
       { name: "Aptitude", score: data.aptitudeScore, min: 20, max: 30 },
-      { name: "Machine Test", score: data.machineTestScore, min: 14, max: 20 },
+      { name: "Machine Test", score: data.machineTestScore, min: 7, max: 10 },
       { name: "Interview", score: data.mockInterviewScore, min: 65, max: 100 },
     ];
     
     const strongSkills = skillAreas.filter(s => s.score >= s.min); // Score meets or exceeds minimum threshold
     strongSkills.forEach(skill => {
       if (skill.name === "Aptitude" && data.aptitudeScore >= 20) strengths.push(`Solid ${skill.name} abilities (Score: ${skill.score}/${skill.max})`);
-      else if (skill.name === "Machine Test" && data.machineTestScore >= 14) strengths.push(`Competent ${skill.name} skills (Score: ${skill.score}/${skill.max})`);
+      else if (skill.name === "Machine Test" && data.machineTestScore >= 7) strengths.push(`Competent ${skill.name} skills (Score: ${skill.score}/${skill.max})`);
       else if (skill.name === "Interview" && data.mockInterviewScore >= 65) strengths.push(`Good ${skill.name} readiness (Score: ${skill.score}/${skill.max})`);
     });
   }
@@ -184,7 +184,7 @@ export default function ResultClient() {
     ? []
     : [
       { name: "Aptitude", score: data.aptitudeScore, maxScore: 30 },
-      { name: "Machine Test", score: data.machineTestScore, maxScore: 20 },
+      { name: "Machine Test", score: data.machineTestScore, maxScore: 10 },
       { name: "Interview", score: data.mockInterviewScore, maxScore: 100 },
     ];
   skillAreas.sort((a, b) => (a.score / a.maxScore) - (b.score / b.maxScore));
@@ -214,7 +214,7 @@ export default function ResultClient() {
     ? []
     : [
       { name: "Aptitude", score: data.aptitudeScore, maxScore: 30 },
-      { name: "Machine Test", score: data.machineTestScore, maxScore: 20 },
+      { name: "Machine Test", score: data.machineTestScore, maxScore: 10 },
       { name: "Interview", score: data.mockInterviewScore, maxScore: 100 },
     ];
   skillScores.sort((a, b) => (a.score / a.maxScore) - (b.score / b.maxScore));
@@ -393,7 +393,7 @@ export default function ResultClient() {
       pdf.setFontSize(12);
       pdf.text(`Aptitude Score: ${data.aptitudeScore}/30`, 20, y);
       y += 8;
-      pdf.text(`Machine Test Score: ${data.machineTestScore}/20`, 20, y);
+      pdf.text(`Machine Test Score: ${data.machineTestScore}/10`, 20, y);
       y += 8;
       pdf.text(`Interview Score: ${data.mockInterviewScore}/100`, 20, y);
       y += 15;
@@ -577,9 +577,9 @@ export default function ResultClient() {
                   <span className="text-2xl">💻</span>
                   <span className="text-xs font-semibold text-purple-600 uppercase">Coding</span>
                 </div>
-                <div className="text-3xl font-bold text-slate-900">{data.machineTestScore}<span className="text-lg text-slate-400">/20</span></div>
+                <div className="text-3xl font-bold text-slate-900">{data.machineTestScore}<span className="text-lg text-slate-400">/10</span></div>
                 <div className="mt-4 w-full bg-purple-100 rounded-full h-1.5 overflow-hidden">
-                  <div className="h-full bg-purple-500" style={{width: `${(data.machineTestScore/20)*100}%`}}></div>
+                  <div className="h-full bg-purple-500" style={{width: `${(data.machineTestScore/10)*100}%`}}></div>
                 </div>
               </div>
               <div className="p-6 rounded-xl bg-pink-50 border border-pink-200">

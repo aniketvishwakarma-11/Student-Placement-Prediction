@@ -28,7 +28,7 @@ const fieldConfig: Record<
   { label: string; min: number; max: number; step: number }
 > = {
   aptitudeScore: { label: "Aptitude Score (0 – 30)", min: 0, max: 30, step: 1 },
-  machineTestScore: { label: "Machine Test Score (0 – 20)", min: 0, max: 20, step: 1 },
+  machineTestScore: { label: "Machine Test Score (0 – 10)", min: 0, max: 10, step: 1 },
   mockInterviewScore: { label: "Mock Interview Score (0 – 100)", min: 0, max: 100, step: 1 },
 };
 

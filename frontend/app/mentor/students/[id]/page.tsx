@@ -148,7 +148,7 @@ export default function StudentDetail() {
                             </div>
                             <div className="bg-white rounded-md px-2 py-1 border border-slate-200">
                               <p className="font-semibold text-slate-800">Machine Test</p>
-                              <p>{pred.machineTestScore !== undefined && pred.machineTestScore !== null ? `${pred.machineTestScore}/20` : "N/A"}</p>
+                              <p>{pred.machineTestScore !== undefined && pred.machineTestScore !== null ? `${pred.machineTestScore}/10` : "N/A"}</p>
                             </div>
                             <div className="bg-white rounded-md px-2 py-1 border border-slate-200">
                               <p className="font-semibold text-slate-800">Interview</p>

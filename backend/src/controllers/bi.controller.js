@@ -444,7 +444,7 @@ exports.getStreamDetails = async (req, res) => {
       const clampPercentage = (value) => Math.min(Math.max(value, 0), 100);
       const normalizedCgpa = clampPercentage(((p.cgpa || 0) / 10) * 100);
       const normalizedAptitude = clampPercentage(((p.aptitudeScore || 0) / 30) * 100);
-      const normalizedMachineTest = clampPercentage(((p.machineTestScore || 0) / 20) * 100);
+      const normalizedMachineTest = clampPercentage(((p.machineTestScore || 0) / 10) * 100);
       const normalizedMockInterview = clampPercentage(p.mockInterviewScore || 0);
       const interviewAvg =
         (normalizedAptitude + normalizedMachineTest + normalizedMockInterview) / 3;
@@ -733,7 +733,7 @@ exports.getInterviewScoresDistribution = async (req, res) => {
 
     const components = [
       { key: "aptitudeScore", component: "aptitude", label: "Aptitude Score", maxMark: 30 },
-      { key: "machineTestScore", component: "machine", label: "Machine Test Score", maxMark: 20 },
+      { key: "machineTestScore", component: "machine", label: "Machine Test Score", maxMark: 10 },
       { key: "mockInterviewScore", component: "mock", label: "Mock Interview Score", maxMark: 100 },
     ];
 
@@ -770,13 +770,13 @@ exports.getInterviewScoresDistribution = async (req, res) => {
           { min: 24, max: 30 },
         ];
       } else if (comp.key === "machineTestScore") {
-        // Machine test: 0-20
+        // Machine test: 0-10
         buckets = [
-          { min: 0, max: 4 },
-          { min: 4, max: 8 },
-          { min: 8, max: 12 },
-          { min: 12, max: 16 },
-          { min: 16, max: 20 },
+          { min: 0, max: 2 },
+          { min: 2, max: 4 },
+          { min: 4, max: 6 },
+          { min: 6, max: 8 },
+          { min: 8, max: 10 },
         ];
       } else {
         // Mock interview: 0-100

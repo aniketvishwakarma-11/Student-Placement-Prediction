@@ -95,6 +95,9 @@ require("dotenv").config();
 exports.predictPlacement = async (req, res) => {
   try {
     const clerkUserId = req.clerkUserId;
+    const aptitudeScore = Number(req.body.aptitudeScore);
+    const machineTestScore = Number(req.body.machineTestScore);
+    const mockInterviewScore = Number(req.body.mockInterviewScore);
 
     const user = await User.findOne({ clerkUserId });
 
@@ -123,6 +126,23 @@ exports.predictPlacement = async (req, res) => {
       ? user.diplomaMarks
       : user.hscMarks;
 
+    if (
+      Number.isNaN(aptitudeScore) ||
+      aptitudeScore < 0 ||
+      aptitudeScore > 30 ||
+      Number.isNaN(machineTestScore) ||
+      machineTestScore < 0 ||
+      machineTestScore > 10 ||
+      Number.isNaN(mockInterviewScore) ||
+      mockInterviewScore < 0 ||
+      mockInterviewScore > 100
+    ) {
+      return res.status(400).json({
+        message:
+          "Invalid assessment scores. Aptitude must be 0-30, Machine Test must be 0-10, and Mock Interview must be 0-100.",
+      });
+    }
+
     const mlPayload = {
       Age: user.age,
       Gender: user.gender,
@@ -139,9 +159,9 @@ exports.predictPlacement = async (req, res) => {
       HistoryOfBacklogs: user.historyOfBacklogs,
 
       // Mock scores from request body
-      AptitudeScore: req.body.aptitudeScore,
-      MachineTestScore: req.body.machineTestScore,
-      MockInterviewScore: req.body.mockInterviewScore,
+      AptitudeScore: aptitudeScore,
+      MachineTestScore: machineTestScore,
+      MockInterviewScore: mockInterviewScore,
     };
 
     const mlResponse = await axios.post(
@@ -167,9 +187,9 @@ exports.predictPlacement = async (req, res) => {
       historyOfBacklogs: user.historyOfBacklogs,
 
       // Mock score snapshot (from request)
-      aptitudeScore: req.body.aptitudeScore,
-      machineTestScore: req.body.machineTestScore,
-      mockInterviewScore: req.body.mockInterviewScore,
+      aptitudeScore,
+      machineTestScore,
+      mockInterviewScore,
 
       // Profile snapshot
       stream: user.stream,

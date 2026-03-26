@@ -112,7 +112,7 @@ export default function MentorDashboard() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full md:w-auto">
                   <Metric label="Placement" value={s.probability} suffix="%" formatter={(v) => (v != null ? (v * 100).toFixed(1) : "N/A")} />
                   <Metric label="Aptitude" value={s.aptitudeScore} suffix="/30" />
-                  <Metric label="Machine Test" value={s.machineTestScore} suffix="/20" />
+                  <Metric label="Machine Test" value={s.machineTestScore} suffix="/10" />
                   <Metric label="Interview" value={s.mockInterviewScore} suffix="/100" />
                 </div>
               </div>
