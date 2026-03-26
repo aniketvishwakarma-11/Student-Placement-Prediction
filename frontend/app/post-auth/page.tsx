@@ -46,6 +46,11 @@ export default function PostAuth() {
 
         const { role, profileCompleted, clerkUserId, mentorName, status } = res.data;
         console.log("[PostAuth] profile data:", { role, profileCompleted });
+        await fetch("/api/auth/set-cookie", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, role }),
+        });
 
         // 🔄 Update Redux with user profile data
         dispatch(setUser({

@@ -2,12 +2,19 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 // Routes that require authentication
 const protectedRoutes = ['/student', '/mentor', '/admin', '/tpo', '/post-auth'];
+const roleProtectedPrefixes: Record<string, string> = {
+  '/student': 'student',
+  '/mentor': 'mentor',
+  '/admin': 'admin',
+  '/tpo': 'tpo',
+};
 
 // Routes that should redirect to post-auth if already logged in
 const authRoutes = ['/sign-in', '/sign-up'];
 
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('firebaseToken')?.value;
+  const userRole = request.cookies.get('userRole')?.value;
   const pathname = request.nextUrl.pathname;
 
   // If user is trying to access auth routes without token, allow access
@@ -23,6 +30,22 @@ export function middleware(request: NextRequest) {
   // If user is trying to access protected routes without token
   if (protectedRoutes.some(route => pathname.startsWith(route)) && !token) {
     return NextResponse.redirect(new URL('/sign-in', request.url));
+  }
+
+  const matchedRolePrefix = Object.keys(roleProtectedPrefixes).find((prefix) =>
+    pathname.startsWith(prefix)
+  );
+
+  if (token && matchedRolePrefix) {
+    const expectedRole = roleProtectedPrefixes[matchedRolePrefix];
+
+    if (!userRole) {
+      return NextResponse.redirect(new URL('/post-auth', request.url));
+    }
+
+    if (userRole !== expectedRole) {
+      return NextResponse.redirect(new URL('/unauthorized', request.url));
+    }
   }
 
   // Allow all other requests
