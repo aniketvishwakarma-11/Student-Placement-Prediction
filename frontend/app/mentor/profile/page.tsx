@@ -13,6 +13,16 @@ export default function MentorProfile() {
   const auth = useAppSelector((state) => state.auth);
   const [error, setLocalError] = useState("");
 
+  type DisplayProfile = {
+    clerkUserId?: string;
+    mentorName?: string;
+    role?: string | null;
+    status?: string | null;
+    profileCompleted?: boolean;
+    email?: string;
+    collegeEmail?: string;
+  };
+
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -42,7 +52,7 @@ export default function MentorProfile() {
     return <div className="text-center py-10">Loading profile...</div>;
   }
 
-  const displayProfile = profile || auth.user;
+  const displayProfile: DisplayProfile = { ...auth.user, ...profile };
 
   return (
     <div>
