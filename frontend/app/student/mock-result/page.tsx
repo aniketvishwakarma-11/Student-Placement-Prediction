@@ -125,21 +125,21 @@ export default function StudentMockResultPage() {
               <InfoPill label="Records" value={rows.length.toString()} />
             </div>
 
-            <div className="border rounded-lg">
-              <table className="min-w-full table-auto text-sm">
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="min-w-[1100px] w-full table-auto text-sm">
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
-                    <th className="px-3 py-2 text-left">#</th>
-                    <th className="px-3 py-2 text-left">Date</th>
-                    <th className="px-3 py-2 text-left">College ID</th>
-                    <th className="px-3 py-2 text-left">Name</th>
-                    <th className="px-3 py-2 text-left">Branch</th>
-                    <th className="px-3 py-2 text-left">Aptitude</th>
-                    <th className="px-3 py-2 text-left">Machine</th>
-                    <th className="px-3 py-2 text-left">Interview</th>
-                    <th className="px-3 py-2 text-left">Total</th>
-                    <th className="px-3 py-2 text-left">Prediction</th>
-                    <th className="px-3 py-2 text-left">Status</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">#</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Date</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">College ID</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Name</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Branch</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Aptitude</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Machine</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Interview</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Total</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Prediction</th>
+                    <th className="px-3 py-2 text-left whitespace-nowrap">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -154,8 +154,12 @@ export default function StudentMockResultPage() {
                       <td className="px-3 py-2 text-slate-700 align-top">{row.machineTestScore ?? "-"}</td>
                       <td className="px-3 py-2 text-slate-700 align-top">{row.mockInterviewScore ?? "-"}</td>
                       <td className="px-3 py-2 text-slate-900 font-semibold align-top">{row.totalScore ?? "-"}</td>
-                      <td className="px-3 py-2 text-slate-700 break-words whitespace-normal align-top max-w-[160px]">{row.probability ? `${Math.round((row.probability || 0) * 100)}% (${row.result || "-"})` : row.result || "-"}</td>
-                      <td className="px-3 py-2 text-slate-700 break-words whitespace-normal align-top max-w-[110px] text-center">{row.status || "-"}</td>
+                      <td className="px-3 py-2 text-slate-700 break-words whitespace-normal align-top max-w-[170px]">{row.probability ? `${Math.round((row.probability || 0) * 100)}% (${row.result || "-"})` : row.result || "-"}</td>
+                      <td className="px-3 py-2 align-top min-w-[120px]">
+                        <span className="inline-flex max-w-full rounded-full bg-slate-100 px-3 py-1 text-xs font-medium capitalize text-slate-700 whitespace-nowrap">
+                          {row.status || "-"}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
