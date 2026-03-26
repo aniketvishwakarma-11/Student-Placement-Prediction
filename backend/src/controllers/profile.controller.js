@@ -1,5 +1,8 @@
-
 const User = require("../models/User");
+const MentorStudent = require("../models/MentorStudent");
+
+const getMentorDisplayName = (user) =>
+  user?.mentorName || user?.displayName || user?.email?.split("@")[0] || null;
 
 // exports.saveProfile = async (req, res) => {
 //   try {
@@ -34,7 +37,7 @@ const User = require("../models/User");
 //new save profile
 exports.saveProfile = async (req, res) => {
   try {
-    const clerkUserId = req.clerkUserId;
+    const clerkUserId = req.firebaseUID;
 
     const {
       age,
@@ -50,6 +53,7 @@ exports.saveProfile = async (req, res) => {
       internships,
       historyOfBacklogs,
       collegeEmail,
+      mentorName,
     } = req.body;
 
 
@@ -58,6 +62,11 @@ exports.saveProfile = async (req, res) => {
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
+    }
+
+    // Keep mentor names aligned with Firebase-backed identity data
+    if (user.role === "mentor") {
+      user.mentorName = mentorName || getMentorDisplayName(user);
     }
 
     // Basic fields
@@ -174,7 +183,7 @@ exports.saveProfile = async (req, res) => {
 
 
 exports.getProfile = async (req, res) => {
-  const user = await User.findOne({ clerkUserId: req.clerkUserId });
+  const user = await User.findOne({ clerkUserId: req.firebaseUID });
 
   if (!user) {
     return res.json({
@@ -206,7 +215,7 @@ exports.getProfile = async (req, res) => {
 // ✅ NEW: Update profile (PUT endpoint) - for updating existing profile data
 exports.updateProfile = async (req, res) => {
   try {
-    const clerkUserId = req.clerkUserId;
+    const clerkUserId = req.firebaseUID;
 
     const {
       age,
@@ -353,8 +362,15 @@ exports.updateProfile = async (req, res) => {
 
 exports.setRole = async (req, res) => {
   try {
-    const { role, tpoCode } = req.body;
-    const clerkUserId = req.clerkUserId;
+    const { role, tpoCode, mentorCode, adminCode } = req.body;
+    const clerkUserId = req.firebaseUID;
+
+    // Debug: Log environment variables
+    console.log("[setRole] Environment codes loaded:", {
+      TPO: !!process.env.TPO_SECRET_CODE,
+      MENTOR: !!process.env.MENTOR_SECRET_CODE,
+      ADMIN: !!process.env.ADMIN_SECRET_CODE,
+    });
 
     // 🔒 Check existing user
     let user = await User.findOne({ clerkUserId });
@@ -373,14 +389,37 @@ exports.setRole = async (req, res) => {
       }
     }
 
+    // 🔐 MENTOR security - requires mentor code
+    if (role === "mentor") {
+      if (mentorCode !== process.env.MENTOR_SECRET_CODE) {
+        return res.status(401).json({ message: "Invalid mentor code" });
+      }
+      // Mentor name is optional initially, can be set later
+    }
+
+    // 🔐 ADMIN security - requires admin code
+    if (role === "admin") {
+      if (adminCode !== process.env.ADMIN_SECRET_CODE) {
+        return res.status(401).json({ message: "Invalid admin code" });
+      }
+    }
+
     // Create or update user
     if (!user) {
       user = new User({
         clerkUserId,
         role,
+        email: req.userEmail,
+        displayName: req.userName,
       });
     } else {
       user.role = role;
+      user.email = req.userEmail || user.email;
+      user.displayName = req.userName || user.displayName;
+    }
+
+    if (role === "mentor") {
+      user.mentorName = getMentorDisplayName(user);
     }
 
     await user.save();
@@ -389,6 +428,142 @@ exports.setRole = async (req, res) => {
   } catch (err) {
     console.error("ROLE SET ERROR 👉", err);
     res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+/**
+ * Get all mentors (for students to select from)
+ * Returns a list of all users with mentor role
+ */
+exports.getAllMentors = async (req, res) => {
+  try {
+    const mentors = await User.find({
+      role: "mentor",
+      status: "active",
+    }).select("clerkUserId mentorName displayName email -_id");
+
+    const normalizedMentors = mentors
+      .map((mentor) => ({
+        clerkUserId: mentor.clerkUserId,
+        mentorName: getMentorDisplayName(mentor),
+      }))
+      .filter((mentor) => mentor.mentorName);
+
+    if (normalizedMentors.length === 0) {
+      return res.json({
+        success: true,
+        data: [],
+        message: "No mentors available",
+      });
+    }
+
+    res.json({
+      success: true,
+      data: normalizedMentors,
+    });
+  } catch (err) {
+    console.error("GET MENTORS ERROR:", err);
+    res.status(500).json({ message: "Failed to fetch mentors" });
+  }
+};
+
+/**
+ * Student selects their mentor
+ * This creates a mentor-student relationship
+ */
+exports.selectMentor = async (req, res) => {
+  try {
+    const { mentorId } = req.body;
+    const studentId = req.firebaseUID;
+
+    if (!mentorId) {
+      return res.status(400).json({ message: "Mentor ID is required" });
+    }
+
+    // Get current student user
+    const student = await User.findOne({ clerkUserId: studentId });
+    if (!student || student.role !== "student") {
+      return res.status(400).json({ message: "Only students can select a mentor" });
+    }
+
+    // Verify mentor exists
+    const mentor = await User.findOne({ clerkUserId: mentorId, role: "mentor" });
+    if (!mentor) {
+      return res.status(404).json({ message: "Mentor not found" });
+    }
+
+    // Store mentor ID in student's document
+    student.assignedMentor = mentor._id;
+    await student.save();
+
+    // Upsert mentor-student assignment so admin and mentor views stay in sync
+    const assignment = await MentorStudent.findOneAndUpdate(
+      { mentorId: mentor._id, studentId: student._id },
+      {
+        $set: {
+          status: "active",
+          assignedDate: new Date(),
+          approvalDate: new Date(),
+          assignedBy: studentId,
+        },
+      },
+      { new: true, upsert: true }
+    );
+
+    // Mark any previous mentor assignments for this student as rejected
+    await MentorStudent.updateMany(
+      { studentId: student._id, mentorId: { $ne: mentor._id } },
+      { $set: { status: "rejected" } }
+    );
+
+    res.json({
+      success: true,
+      message: "Mentor selected successfully",
+      data: {
+        mentorId: mentor._id,
+        mentorName: getMentorDisplayName(mentor),
+        studentId: student._id,
+        assignmentId: assignment?._id,
+      },
+    });
+  } catch (err) {
+    console.error("SELECT MENTOR ERROR:", err);
+    res.status(500).json({ message: "Failed to select mentor" });
+  }
+};
+
+/**
+ * Get student's current mentor
+ */
+exports.getMyMentor = async (req, res) => {
+  try {
+    const studentId = req.firebaseUID;
+
+    const student = await User.findOne({ clerkUserId: studentId, role: "student" })
+      .populate("assignedMentor", "clerkUserId mentorName displayName email");
+
+    if (!student) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+
+    if (!student.assignedMentor) {
+      return res.json({
+        success: true,
+        data: null,
+        message: "No mentor assigned yet",
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        ...student.assignedMentor.toObject(),
+        mentorName: getMentorDisplayName(student.assignedMentor),
+      },
+    });
+  } catch (err) {
+    console.error("GET MY MENTOR ERROR:", err);
+    res.status(500).json({ message: "Failed to fetch mentor" });
   }
 };
 

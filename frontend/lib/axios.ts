@@ -1,7 +1,51 @@
 import axios from "axios";
+import { auth } from "@/lib/firebase";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  // Fallback to local backend if env var is missing to avoid silent 404s
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api",
 });
+
+// Add Firebase token to all requests
+api.interceptors.request.use(
+  async (config) => {
+    let token = null;
+
+    if (typeof window !== "undefined") {
+      const currentUser = auth.currentUser;
+      token = currentUser
+        ? await currentUser.getIdToken()
+        : localStorage.getItem("firebaseToken");
+
+      if (token) {
+        localStorage.setItem("firebaseToken", token);
+      }
+    }
+
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Handle 401 responses (token expired)
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Clear token and redirect to sign-in
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("firebaseToken");
+        window.location.href = "/sign-in";
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 export default api;

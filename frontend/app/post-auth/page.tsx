@@ -2,36 +2,40 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth } from "@/context/AuthContext";
+import { useAppDispatch } from "@/redux/hooks";
+import { setUser, setRole, setMentorName, setStatus, setProfileCompleted } from "@/redux/slices/authSlice";
 import api from "@/lib/axios";
 
 export default function PostAuth() {
   const router = useRouter();
-  const { getToken, isLoaded, isSignedIn } = useAuth(); // 👈 add isLoaded & isSignedIn
+  const dispatch = useAppDispatch();
+  const { user, loading, isAuthenticated } = useAuth();
 
   useEffect(() => {
-    // ⏳ Wait until Clerk is fully ready
-    if (!isLoaded) return;
+    // ⏳ Wait until auth is fully ready
+    if (loading) return;
 
     // 🚫 Not signed in at all
-    if (!isSignedIn) {
+    if (!isAuthenticated || !user) {
       router.replace("/sign-in");
       return;
     }
 
     const init = async () => {
       try {
-        // 🔑 Retry token fetch — sometimes takes a moment after fresh sign-up
+        // 🔑 Get Firebase token
         let token = null;
-        for (let i = 0; i < 5; i++) {
-          token = await getToken({ template: "backend" });
-          if (token) break;
-          console.log(`[PostAuth] token not ready, retry ${i + 1}...`);
-          await new Promise((res) => setTimeout(res, 1000)); // wait 1s
+        try {
+          token = await user?.getIdToken();
+        } catch (error) {
+          console.error("[PostAuth] Could not get token:", error);
+          router.replace("/sign-in");
+          return;
         }
 
         if (!token) {
-          console.error("[PostAuth] Could not get token after retries");
+          console.error("[PostAuth] Token is null");
           router.replace("/sign-in");
           return;
         }
@@ -40,8 +44,18 @@ export default function PostAuth() {
           headers: { Authorization: `Bearer ${token}` },
         });
 
-        const { role, profileCompleted } = res.data;
+        const { role, profileCompleted, clerkUserId, mentorName, status } = res.data;
         console.log("[PostAuth] profile data:", { role, profileCompleted });
+
+        // 🔄 Update Redux with user profile data
+        dispatch(setUser({
+          clerkUserId,
+          role,
+          mentorName: mentorName || null,
+          status: status || null,
+          profileCompleted: profileCompleted || false,
+        }));
+        dispatch(setRole(role));
 
         if (!role) {
           router.replace("/select-role");
@@ -50,6 +64,16 @@ export default function PostAuth() {
 
         if (role === "tpo") {
           router.replace("/tpo/dashboard");
+          return;
+        }
+
+        if (role === "mentor") {
+          router.replace("/mentor/dashboard");
+          return;
+        }
+
+        if (role === "admin") {
+          router.replace("/admin/dashboard");
           return;
         }
 
@@ -76,7 +100,7 @@ export default function PostAuth() {
     };
 
     init();
-  }, [isLoaded, isSignedIn, getToken, router]); // 👈 proper dependencies
+  }, [loading, isAuthenticated, user, router, dispatch]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">

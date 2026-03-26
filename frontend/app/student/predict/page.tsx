@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import api from "@/lib/axios";
 
 type FormState = {
@@ -32,7 +34,7 @@ const fieldConfig: Record<
 
 export default function PredictPage() {
   const router = useRouter();
-  const { isLoaded, userId, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId, getToken } = useFirebaseAuth();
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -50,7 +52,7 @@ export default function PredictPage() {
 
   useEffect(() => {
     const init = async () => {
-      if (!isLoaded) return;
+      if (!isSignedIn) return;
 
       if (!userId) {
         router.replace("/sign-in");
@@ -58,7 +60,7 @@ export default function PredictPage() {
       }
 
       try {
-        const token = await getToken({ template: "backend" });
+        const token = await getToken();
 
         // 📌 Fetch profile data to verify it's complete
         const profileRes = await api.get("/profile", {
@@ -93,7 +95,7 @@ export default function PredictPage() {
     };
 
     init();
-  }, [isLoaded, userId, getToken, router]);
+  }, [isSignedIn, userId, getToken, router]);
 
   const validateField = (name: keyof FormState, value: string) => {
     if (value === "") {

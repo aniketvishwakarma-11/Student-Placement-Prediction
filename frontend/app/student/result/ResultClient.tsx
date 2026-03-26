@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAuth, useUser } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { useUser } from "@/hooks/useUser";
 import jsPDF from "jspdf";
 import api from "@/lib/axios";
 
@@ -51,11 +52,11 @@ export default function ResultClient() {
   const router = useRouter();
   const params = useSearchParams();
   const id = params.get("id");
-  const { getToken } = useAuth();
+  const { getToken } = useFirebaseAuth();
   const { user } = useUser();
 
-  const studentName = user?.fullName || "Student";
-  const studentEmail = user?.primaryEmailAddress?.emailAddress || "N/A";
+  const studentName = user?.displayName || user?.email || "Student";
+  const studentEmail = user?.email || "N/A";
 
   const [data, setData] = useState<any>(null);
 

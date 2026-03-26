@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, useClerk } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import api from "@/lib/axios";
 import PredictionHistoryChart from "@/components/PredictionHistoryChart";
+import { useNotifications } from "@/hooks/useNotifications";
 
 type Prediction = {
   _id: string;
@@ -22,24 +25,34 @@ type Company = {
 
 export default function StudentDashboard() {
   const router = useRouter();
-  const { isLoaded, userId, getToken } = useAuth();
-  const { signOut } = useClerk();
+  const { isSignedIn, userId, getToken } = useFirebaseAuth();
+  const { notifications } = useNotifications();
 
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [opportunities, setOpportunities] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showMockBanner, setShowMockBanner] = useState(false);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      await fetch('/api/auth/logout', { method: 'POST' });
+      localStorage.removeItem('firebaseToken');
+      router.push('/sign-in');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
 
   useEffect(() => {
-    if (!isLoaded) return;
-
-    if (!userId) {
+    if (!isSignedIn) {
       router.replace("/sign-in");
       return;
     }
 
     const loadDashboard = async () => {
       try {
-        const token = await getToken({ template: "backend" });
+        const token = await getToken();
 
         if (!token) {
           router.replace("/sign-in");
@@ -102,6 +115,8 @@ export default function StudentDashboard() {
           console.warn("Failed to fetch opportunities:", error);
           setOpportunities([]);
         }
+
+        // Notifications already handled by useNotifications hook (initial load)
       } catch (error) {
         console.error("STUDENT DASHBOARD ERROR:", error);
         router.replace("/unauthorized");
@@ -111,7 +126,20 @@ export default function StudentDashboard() {
     };
 
     loadDashboard();
-  }, [isLoaded, userId, getToken, router]);
+  }, [isSignedIn, userId, getToken, router]);
+
+  // Only show mock notification banner once per batch/notification id
+  useEffect(() => {
+    const latestMockNotif = notifications.find((n) => n.type === "mock_result_published" && !n.read);
+    if (!latestMockNotif) {
+      setShowMockBanner(false);
+      return;
+    }
+
+    const storageKey = `mock-banner-dismissed-${latestMockNotif._id || latestMockNotif.id || latestMockNotif.createdAt}`;
+    const alreadyDismissed = typeof window !== "undefined" && localStorage.getItem(storageKey);
+    setShowMockBanner(!alreadyDismissed);
+  }, [notifications]);
 
   /* ============================
      LOADING STATE
@@ -181,9 +209,7 @@ export default function StudentDashboard() {
       <div className="max-w-6xl mx-auto">
 
         {/* TITLE */}
-        <h1 className="text-3xl font-semibold mb-8">
-          Student Dashboard
-        </h1>
+        <h1 className="text-3xl font-semibold mb-8">Student Dashboard</h1>
         {/* CHART */}
         <div className="bg-white p-6 rounded-xl shadow mb-8">
           <h2 className="text-lg font-semibold mb-4">
@@ -225,6 +251,36 @@ export default function StudentDashboard() {
               >
                 View All →
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* 🔔 Notifications banner (mock results) */}
+        {showMockBanner && (
+          <div className="mb-6 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-xl p-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm font-medium">New mock result available. Check your latest result.</div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => router.push("/student/result/latest")}
+                  className="bg-indigo-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-indigo-700"
+                >
+                  View Latest Result
+                </button>
+                <button
+                  onClick={() => {
+                    const latestMockNotif = notifications.find((n) => n.type === "mock_result_published" && !n.read);
+                    if (latestMockNotif) {
+                      const storageKey = `mock-banner-dismissed-${latestMockNotif._id || latestMockNotif.id || latestMockNotif.createdAt}`;
+                      if (typeof window !== "undefined") localStorage.setItem(storageKey, "1");
+                    }
+                    setShowMockBanner(false);
+                  }}
+                  className="text-sm text-indigo-700 px-3 py-2 rounded-lg hover:bg-indigo-100"
+                >
+                  Dismiss
+                </button>
+              </div>
             </div>
           </div>
         )}

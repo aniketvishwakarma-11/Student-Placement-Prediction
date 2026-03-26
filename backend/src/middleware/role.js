@@ -11,7 +11,10 @@ const requireRole = (role) => {
         return res.status(404).json({ message: "User not found" });
       }
 
-      if (user.role !== role) {
+      // Support both single role (string) and multiple roles (array)
+      const allowedRoles = Array.isArray(role) ? role : [role];
+
+      if (!allowedRoles.includes(user.role)) {
         return res.status(403).json({ message: "Access denied" });
       }
 

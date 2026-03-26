@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useClerk } from "@clerk/nextjs";
+import { usePathname, useRouter } from "next/navigation";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import {
   Menu,
   X,
@@ -13,13 +14,14 @@ import {
   FileText,
   Briefcase,
   BarChart3,
+  Activity,
   LogOut,
 } from "lucide-react";
 
 const StudentSidebar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
-  const { signOut } = useClerk();
+  const router = useRouter();
 
   const navigationItems = [
     {
@@ -33,19 +35,24 @@ const StudentSidebar = () => {
       icon: Zap,
     },
     {
-      name: "Predict Resume",
-      href: "/student/predict-resume",
-      icon: FileText,
-    },
-    {
       name: "ATS Score",
       href: "/student/ats",
       icon: BarChart3,
     },
     {
+      name: "Latest Result",
+      href: "/student/result/latest",
+      icon: Activity,
+    },
+    {
       name: "Opportunities",
       href: "/student/opportunities",
       icon: Briefcase,
+    },
+    {
+      name: "Mock Result",
+      href: "/student/mock-result",
+      icon: BarChart3,
     },
     {
       name: "Profile",
@@ -59,7 +66,13 @@ const StudentSidebar = () => {
   };
 
   const handleSignOut = async () => {
-    await signOut();
+    try {
+      await signOut(auth);
+      localStorage.removeItem("firebaseToken");
+      router.push("/sign-in");
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
   const closeSidebar = () => {

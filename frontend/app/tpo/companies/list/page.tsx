@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, useClerk } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import api from "@/lib/axios";
 
 type Company = {
@@ -16,8 +18,18 @@ type Company = {
 
 export default function CompaniesListPage() {
   const router = useRouter();
-  const { isLoaded, userId, getToken } = useAuth();
-  const { signOut } = useClerk();
+  const { isSignedIn, userId, getToken } = useFirebaseAuth();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      await fetch('/api/auth/logout', { method: 'POST' });
+      localStorage.removeItem('firebaseToken');
+      router.push('/sign-in');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
 
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,7 +41,7 @@ export default function CompaniesListPage() {
   // ============================================
 
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isSignedIn) return;
 
     if (!userId) {
       router.replace("/sign-in");
@@ -38,7 +50,7 @@ export default function CompaniesListPage() {
 
     const checkAndLoad = async () => {
       try {
-        const token = await getToken({ template: "backend" });
+        const token = await getToken();
 
         // Check role
         const profileRes = await api.get("/profile", {
@@ -67,7 +79,7 @@ export default function CompaniesListPage() {
     };
 
     checkAndLoad();
-  }, [isLoaded, userId, getToken, router]);
+  }, [isSignedIn, userId, getToken, router]);
 
   // ============================================
   // DELETE/ARCHIVE COMPANY

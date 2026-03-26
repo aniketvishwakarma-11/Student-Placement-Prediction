@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
 module.exports = async (req, res, next) => {
   try {
@@ -17,6 +18,13 @@ module.exports = async (req, res, next) => {
     }
 
     req.clerkUserId = decoded.sub;
+
+    // Check if user account is active
+    const user = await User.findOne({ clerkUserId: decoded.sub });
+    if (user && user.status === "inactive") {
+      return res.status(403).json({ message: "Account has been deactivated" });
+    }
+
     next();
   } catch (err) {
     console.error("AUTH ERROR:", err);

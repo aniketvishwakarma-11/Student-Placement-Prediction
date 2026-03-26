@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import api from "@/lib/axios";
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
 };
 
 export default function ResumeUploadModal({ onSuccess, onClose }: Props) {
-  const { getToken } = useAuth();
+  const { getToken } = useFirebaseAuth();
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");

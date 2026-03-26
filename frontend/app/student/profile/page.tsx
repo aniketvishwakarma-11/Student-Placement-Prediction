@@ -2,15 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import api from "@/lib/axios";
+
+interface Mentor {
+  clerkUserId: string;
+  mentorName?: string;
+  email?: string;
+}
 
 export default function StudentProfile() {
   const router = useRouter();
-  const { getToken } = useAuth();
+  const { getToken } = useFirebaseAuth();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  // 👨‍🏫 Mentor selection
+  const [mentors, setMentors] = useState<Mentor[]>([]);
+  const [selectedMentor, setSelectedMentor] = useState("");
+  const [mentorsLoading, setMentorsLoading] = useState(false);
+  const [currentMentor, setCurrentMentor] = useState<Mentor | null>(null);
 
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
@@ -46,12 +58,74 @@ export default function StudentProfile() {
 
   // ✅ Track what steps are done
   const [profileSaved, setProfileSaved] = useState(false);
+
+  const visibleMentors = mentors.filter(
+    (mentor) => typeof mentor.mentorName === "string" && mentor.mentorName.trim().length > 0
+  );
   const [resumeUploaded, setResumeUploaded] = useState(false);
 
+  // ✅ FIX: Track initialization to prevent multiple calls
+  const [initialized, setInitialized] = useState(false);
+
+  // Fetch mentors
+  const fetchMentors = async (token: string) => {
+    try {
+      setMentorsLoading(true);
+      const res = await api.get("/profile/mentors/all", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.data.data) {
+        setMentors(res.data.data);
+      }
+    } catch (err) {
+      console.error("[Profile] Failed to fetch mentors:", err);
+    } finally {
+      setMentorsLoading(false);
+    }
+  };
+
+  // Fetch current mentor
+  const fetchCurrentMentor = async (token: string) => {
+    try {
+      const res = await api.get("/profile/mentor/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.data.data) {
+        setCurrentMentor(res.data.data);
+        setSelectedMentor(res.data.data.clerkUserId);
+      }
+    } catch (err) {
+      console.error("[Profile] Failed to fetch current mentor:", err);
+    }
+  };
+
+  // Handle mentor selection
+  const handleMentorSelect = async (mentorId: string) => {
+    try {
+      setSelectedMentor(mentorId);
+      const token = await getToken();
+      await api.post(
+        "/profile/mentor/select",
+        { mentorId },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      // Refresh current mentor
+      await fetchCurrentMentor(token);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to select mentor");
+      setSelectedMentor(currentMentor?.clerkUserId || "");
+    }
+  };
+
   useEffect(() => {
+    // ✅ FIXED: Prevent multiple concurrent initializations
+    if (initialized) return;
+
     const init = async () => {
       try {
-        const token = await getToken({ template: "backend" });
+        const token = await getToken();
 
         const res = await api.get("/profile", {
           headers: { Authorization: `Bearer ${token}` },
@@ -61,6 +135,10 @@ export default function StudentProfile() {
           router.replace("/unauthorized");
           return;
         }
+
+        // Fetch mentors and current mentor
+        await fetchMentors(token);
+        await fetchCurrentMentor(token);
 
         // ✅ FIXED: Pre-populate existing data - properly handle 0 values
         // Use !== undefined check instead of falsy check so 0 is treated as valid
@@ -80,6 +158,7 @@ export default function StudentProfile() {
         if (res.data.historyOfBacklogs !== undefined && res.data.historyOfBacklogs !== null) setHistoryOfBacklogs(String(res.data.historyOfBacklogs));
 
         setLoading(false);
+        setInitialized(true); // ✅ Mark as initialized
       } catch (err) {
         console.error("[Profile] Load error:", err);
         router.replace("/unauthorized");
@@ -87,7 +166,7 @@ export default function StudentProfile() {
     };
 
     init();
-  }, [getToken, router]);
+  }, []); // ✅ FIXED: Empty dependency array - runs only once on mount
 
   const handleResumeUpload = async () => {
     try {
@@ -99,7 +178,7 @@ export default function StudentProfile() {
       setUploadingResume(true);
       setError("");
 
-      const token = await getToken({ template: "backend" });
+      const token = await getToken();
 
       const formData = new FormData();
       formData.append("file", resumeFile);  // ✅ fixed: was "resume", backend expects "file"
@@ -162,7 +241,7 @@ export default function StudentProfile() {
       setSaving(true);
       setError("");
 
-      const token = await getToken({ template: "backend" });
+      const token = await getToken();
 
       const profileData = {
         age: Number(age),
@@ -264,6 +343,32 @@ export default function StudentProfile() {
           <div className={`flex items-center gap-2 text-sm font-medium px-3 py-1 rounded-full ${resumeUploaded ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>
             {resumeUploaded ? "✓" : "2"} Resume Upload
           </div>
+        </div>
+
+        {/* 👨‍🏫 Mentor Selection */}
+        <div className="mb-8 p-4 bg-indigo-50 border border-indigo-200 rounded-lg">
+          <label className="block text-sm font-semibold text-slate-700 mb-2">Select Your Mentor</label>
+          {mentorsLoading ? (
+            <p className="text-sm text-slate-600">Loading mentors...</p>
+          ) : visibleMentors.length === 0 ? (
+            <p className="text-sm text-slate-600">No mentors available</p>
+          ) : (
+            <select
+              value={selectedMentor}
+              onChange={(e) => handleMentorSelect(e.target.value)}
+              className="w-full border border-indigo-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 bg-white"
+            >
+              <option value="">-- Choose a mentor --</option>
+              {visibleMentors.map((mentor) => (
+                <option key={mentor.clerkUserId} value={mentor.clerkUserId}>
+                  {mentor.mentorName}
+                </option>
+              ))}
+            </select>
+          )}
+          {currentMentor && (
+            <p className="text-sm text-green-600 mt-2">✓ Selected: {currentMentor.mentorName}</p>
+          )}
         </div>
 
         {/* Personal Details — hide if profile already saved */}

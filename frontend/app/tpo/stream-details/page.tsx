@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, useClerk } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import api from "@/lib/axios";
 import jsPDF from "jspdf";
 import Papa from "papaparse";
@@ -59,8 +61,18 @@ function formatOptionalScore(value: number | null | undefined, digits = 1) {
 
 export default function StreamDetails() {
   const router = useRouter();
-  const { isLoaded, userId, getToken } = useAuth();
-  const { signOut } = useClerk();
+  const { isSignedIn, userId, getToken } = useFirebaseAuth();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      await fetch('/api/auth/logout', { method: 'POST' });
+      localStorage.removeItem('firebaseToken');
+      router.push('/sign-in');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
 
   const [selectedStream, setSelectedStream] = useState<string>(VALID_STREAMS[0]);
   const [streamData, setStreamData] = useState<any>(null);
@@ -86,7 +98,7 @@ export default function StreamDetails() {
   };
 
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isSignedIn) return;
 
     if (!userId) {
       router.replace("/sign-in");
@@ -95,7 +107,7 @@ export default function StreamDetails() {
 
     const checkRole = async () => {
       try {
-        const token = await getToken({ template: "backend" });
+        const token = await getToken();
 
         const profileRes = await api.get("/profile", {
           headers: { Authorization: `Bearer ${token}` },
@@ -117,7 +129,7 @@ export default function StreamDetails() {
     };
 
     checkRole();
-  }, [isLoaded, userId, getToken, router]);
+  }, [isSignedIn, userId, getToken, router]);
 
   // Loading state
   if (loading) {

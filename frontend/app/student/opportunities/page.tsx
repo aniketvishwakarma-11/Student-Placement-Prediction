@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, useClerk } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import api from "@/lib/axios";
 import AIResourcesModal from "@/components/AIResourcesModal";
 
@@ -20,8 +22,7 @@ type SortOption = "date" | "salary" | "name";
 
 export default function OpportunitiesPage() {
   const router = useRouter();
-  const { isLoaded, userId, getToken } = useAuth();
-  const { signOut } = useClerk();
+  const { isSignedIn, userId, getToken } = useFirebaseAuth();
 
   const [companies, setCompanies] = useState<Company[]>([]);
   const [filteredCompanies, setFilteredCompanies] = useState<Company[]>([]);
@@ -44,16 +45,14 @@ export default function OpportunitiesPage() {
   // ============================================
 
   useEffect(() => {
-    if (!isLoaded) return;
-
-    if (!userId) {
+    if (!isSignedIn) {
       router.replace("/sign-in");
       return;
     }
 
     const checkAndLoad = async () => {
       try {
-        const token = await getToken({ template: "backend" });
+        const token = await getToken();
 
         // Check role
         const profileRes = await api.get("/profile", {
@@ -84,7 +83,7 @@ export default function OpportunitiesPage() {
     };
 
     checkAndLoad();
-  }, [isLoaded, userId, getToken, router]);
+  }, [isSignedIn, userId, getToken, router]);
 
   // ============================================
   // FILTERING & SORTING

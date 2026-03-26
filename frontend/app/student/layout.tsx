@@ -2,15 +2,17 @@
 
 import StudentSidebar from "@/components/StudentSidebar";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { LayoutDashboard, User, Zap, FileText, Briefcase, BarChart3, LogOut } from "lucide-react";
-import { useClerk } from "@clerk/nextjs";
+import { useRouter, usePathname } from "next/navigation";
+import { LayoutDashboard, User, Zap, Briefcase, BarChart3, Activity, LogOut } from "lucide-react";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 
 const navigationItems = [
   { href: "/student/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/student/predict", icon: Zap, label: "Predict" },
-  { href: "/student/predict-resume", icon: FileText, label: "Predict Resume" },
   { href: "/student/ats", icon: BarChart3, label: "ATS Score" },
+  { href: "/student/result/latest", icon: Activity, label: "Latest Result" },
+  { href: "/student/mock-result", icon: BarChart3, label: "Mock Results" },
   { href: "/student/opportunities", icon: Briefcase, label: "Opportunities" },
   { href: "/student/profile", icon: User, label: "Profile" },
 ];
@@ -21,10 +23,28 @@ export default function StudentLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { signOut } = useClerk();
+  const router = useRouter();
 
   const isActive = (href: string) => {
     return pathname === href || pathname.startsWith(href + "/");
+  };
+
+  const handleLogout = async () => {
+    try {
+      // Sign out from Firebase
+      await signOut(auth);
+      
+      // Clear the authentication cookie
+      await fetch('/api/auth/logout', { method: 'POST' });
+      
+      // Clear localStorage
+      localStorage.removeItem('firebaseToken');
+      
+      // Redirect to sign-in
+      router.push('/sign-in');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
   };
 
   return (
@@ -107,7 +127,7 @@ export default function StudentLayout({
         {/* Logout Button */}
         <div className="border-t border-slate-200 p-4">
           <button
-            onClick={() => signOut()}
+            onClick={handleLogout}
             className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-600 transition-all duration-200 font-medium text-sm"
           >
             <LogOut size={18} className="flex-shrink-0" />

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
-import { useAuth } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 
 type Resource = {
   title: string;
@@ -33,7 +33,7 @@ export default function AIResourcesModal({
   companyId,
   eligibilityDetails,
 }: AIResourcesModalProps) {
-  const { getToken } = useAuth();
+  const { getToken } = useFirebaseAuth();
   const [resources, setResources] = useState<ResourceCategory[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function AIResourcesModal({
     setLoading(true);
     setError(null);
     try {
-      const token = await getToken({ template: "backend" });
+      const token = await getToken();
       const response = await api.post(
         `/company/resources`,
         {

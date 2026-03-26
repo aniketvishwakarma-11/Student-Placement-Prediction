@@ -2,24 +2,53 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import api from "@/lib/axios";
 
 export default function SelectRole() {
   const router = useRouter();
-  const { getToken } = useAuth();
-  const [role, setRole] = useState<"student" | "tpo" | null>(null);
+  const { getToken } = useFirebaseAuth();
+  const [role, setRole] = useState<"student" | "tpo" | "mentor" | "admin" | null>(null);
+  const [mentorCode, setMentorCode] = useState("");
   const [tpoCode, setTpoCode] = useState("");
+  const [adminCode, setAdminCode] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const submitRole = async () => {
     try {
-   const token = await getToken({ template: "backend" });
+      setLoading(true);
+      const token = await getToken();
 
+      // Validate mentor code if mentor role
+      if (role === "mentor" && !mentorCode) {
+        setError("Please enter the mentor code");
+        setLoading(false);
+        return;
+      }
+
+      // Validate TPO code if TPO role
+      if (role === "tpo" && !tpoCode) {
+        setError("Please enter the TPO code");
+        setLoading(false);
+        return;
+      }
+
+      // Validate admin code if admin role
+      if (role === "admin" && !adminCode) {
+        setError("Please enter the admin code");
+        setLoading(false);
+        return;
+      }
 
       await api.post(
         "/profile/role",
-        { role, tpoCode },
+        {
+          role,
+          ...(role === "tpo" && { tpoCode }),
+          ...(role === "mentor" && { mentorCode }),
+          ...(role === "admin" && { adminCode }),
+        },
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -29,7 +58,9 @@ export default function SelectRole() {
 
       router.replace("/post-auth");
     } catch (err: any) {
-      setError("Invalid role or TPO code");
+      setError(err.response?.data?.message || "Invalid role selection");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -40,46 +71,121 @@ export default function SelectRole() {
           Select Your Role
         </h1>
 
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-md mb-4 text-sm">
+            {error}
+          </div>
+        )}
+
+        {/* Student Role */}
         <button
-          onClick={() => setRole("student")}
-          className={`w-full p-3 mb-3 rounded-lg border ${
+          onClick={() => {
+            setRole("student");
+            setMentorCode("");
+            setTpoCode("");
+            setAdminCode("");
+            setError("");
+          }}
+          className={`w-full p-3 mb-3 rounded-lg border transition-all ${
             role === "student"
               ? "border-indigo-600 bg-indigo-50"
-              : "border-slate-200"
+              : "border-slate-200 hover:border-slate-300"
           }`}
         >
           🎓 Student
         </button>
 
+        {/* Mentor Role */}
         <button
-          onClick={() => setRole("tpo")}
-          className={`w-full p-3 mb-3 rounded-lg border ${
-            role === "tpo"
+          onClick={() => {
+            setRole("mentor");
+            setTpoCode("");
+            setAdminCode("");
+            setError("");
+          }}
+          className={`w-full p-3 mb-3 rounded-lg border transition-all ${
+            role === "mentor"
               ? "border-indigo-600 bg-indigo-50"
-              : "border-slate-200"
+              : "border-slate-200 hover:border-slate-300"
           }`}
         >
-          🧑‍💼 TPO
+          👨‍🏫 Mentor
         </button>
 
+        {/* Mentor Code Input */}
+        {role === "mentor" && (
+          <input
+            type="password"
+            placeholder="Enter Mentor Code"
+            value={mentorCode}
+            onChange={(e) => setMentorCode(e.target.value)}
+            className="w-full mt-3 mb-3 p-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        )}
+
+        {/* TPO Role */}
+        <button
+          onClick={() => {
+            setRole("tpo");
+            setMentorCode("");
+            setAdminCode("");
+            setError("");
+          }}
+          className={`w-full p-3 mb-3 rounded-lg border transition-all ${
+            role === "tpo"
+              ? "border-indigo-600 bg-indigo-50"
+              : "border-slate-200 hover:border-slate-300"
+          }`}
+        >
+          🧑‍💼 TPO (Training Placement Officer)
+        </button>
+
+        {/* TPO Code Input */}
         {role === "tpo" && (
           <input
             type="password"
             placeholder="Enter TPO Secret Code"
             value={tpoCode}
             onChange={(e) => setTpoCode(e.target.value)}
-            className="w-full mt-3 p-2 border rounded-md"
+            className="w-full mt-3 mb-3 p-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         )}
 
-        {error && <p className="text-red-500 mt-2">{error}</p>}
+        {/* Admin Role */}
+        <button
+          onClick={() => {
+            setRole("admin");
+            setMentorCode("");
+            setTpoCode("");
+            setError("");
+          }}
+          className={`w-full p-3 rounded-lg border transition-all ${
+            role === "admin"
+              ? "border-indigo-600 bg-indigo-50"
+              : "border-slate-200 hover:border-slate-300"
+          }`}
+        >
+          🔐 Admin
+        </button>
 
+        {/* Admin Code Input */}
+        {role === "admin" && (
+          <input
+            type="password"
+            placeholder="Enter Admin Code"
+            value={adminCode}
+            onChange={(e) => setAdminCode(e.target.value)}
+            className="w-full mt-3 mb-3 p-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        )}
+
+        {/* Submit Button */}
         <button
           onClick={submitRole}
-          disabled={!role}
-          className="w-full mt-6 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+          disabled={!role || loading}
+          className="w-full mt-6 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-all"
         >
-          Continue
+          {loading ? "Processing..." : "Continue"}
         </button>
       </div>
     </div>

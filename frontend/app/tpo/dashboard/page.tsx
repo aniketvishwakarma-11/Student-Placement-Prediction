@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, useClerk } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import api from "@/lib/axios";
 
 import {
@@ -24,8 +26,18 @@ const COLORS = ["#4f46e5", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
 
 export default function TPODashboard() {
   const router = useRouter();
-  const { isLoaded, userId, getToken } = useAuth();
-  const { signOut } = useClerk();
+  const { isSignedIn, userId, getToken } = useFirebaseAuth();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      await fetch('/api/auth/logout', { method: 'POST' });
+      localStorage.removeItem('firebaseToken');
+      router.push('/sign-in');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
 
   // State for all BI data
   const [overview, setOverview] = useState<any>(null);
@@ -126,7 +138,7 @@ export default function TPODashboard() {
   };
 
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isSignedIn) return;
 
     if (!userId) {
       router.replace("/sign-in");
@@ -134,7 +146,7 @@ export default function TPODashboard() {
     }
 
     loadDashboard();
-  }, [isLoaded, userId, getToken, router]);
+  }, [isSignedIn, userId, getToken, router]);
 
   // Format last updated time
   const formatLastUpdated = () => {
@@ -173,29 +185,13 @@ export default function TPODashboard() {
             </p>
           </div>
 
-          <div className="flex gap-3 w-full md:w-auto">
-            <button
-              onClick={() => loadDashboard(true)}
-              disabled={isRefreshing}
-              className="flex-1 md:flex-none bg-slate-600 text-white px-4 py-2 rounded-lg hover:bg-slate-700 transition disabled:opacity-50 text-sm md:text-base"
-            >
-              {isRefreshing ? "🔄 Refreshing..." : "🔄 Refresh"}
-            </button>
-
-            <button
-              onClick={() => router.push("/tpo/companies/list")}
-              className="flex-1 md:flex-none bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition text-sm md:text-base"
-            >
-              🏢 Companies
-            </button>
-
-            <button
-              onClick={() => signOut(() => router.push("/sign-in"))}
-              className="flex-1 md:flex-none bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm md:text-base"
-            >
-              Logout
-            </button>
-          </div>
+          <button
+            onClick={() => loadDashboard(true)}
+            disabled={isRefreshing}
+            className="bg-slate-700 text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition disabled:opacity-50 text-sm md:text-base"
+          >
+            {isRefreshing ? "🔄 Refreshing..." : "🔄 Refresh"}
+          </button>
         </div>
 
         {/* OVERVIEW CARDS */}

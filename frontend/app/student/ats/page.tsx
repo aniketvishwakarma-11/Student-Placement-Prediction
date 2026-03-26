@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import api from "@/lib/axios";
 import ResumeUploadModal from "@/components/ResumeUploadModal";
 
@@ -80,7 +80,7 @@ const getScoreColor = (score: number) => {
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function ATSPage() {
     const router = useRouter();
-    const { getToken } = useAuth();
+    const { getToken } = useFirebaseAuth();
 
     const [resume, setResume] = useState<ResumeData | null>(null);
     const [loading, setLoading] = useState(true);
