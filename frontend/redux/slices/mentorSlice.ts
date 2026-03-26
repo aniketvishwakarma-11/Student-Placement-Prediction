@@ -48,6 +48,8 @@ interface MentorState {
     mentorName?: string;
     role?: string;
     status?: string;
+    email?: string;
+    collegeEmail?: string;
   } | null;
   loading: boolean;
   error: string | null;
@@ -88,7 +90,14 @@ const mentorSlice = createSlice({
     },
     setProfile: (
       state,
-      action: PayloadAction<{ clerkUserId: string; mentorName: string; role: string; status: string }>
+      action: PayloadAction<{
+        clerkUserId: string;
+        mentorName: string;
+        role: string;
+        status: string;
+        email?: string;
+        collegeEmail?: string;
+      }>
     ) => {
       state.profile = action.payload;
     },
