@@ -410,7 +410,7 @@ export default function StreamDetails() {
             </button>
 
             <button
-              onClick={() => signOut(() => router.push("/sign-in"))}
+              onClick={handleLogout}
               className="flex-1 md:flex-none bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm md:text-base"
             >
               Logout
