@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  turbopack: {
-    root: process.cwd(),
-  },
-};
+// Use defaults for Turbopack/file tracing to avoid root mismatch warnings on Vercel.
+const nextConfig: NextConfig = {};
 
 export default nextConfig;
