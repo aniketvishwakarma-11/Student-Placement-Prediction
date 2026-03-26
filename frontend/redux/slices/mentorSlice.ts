@@ -10,6 +10,9 @@ interface Student {
     stream: string;
     hostel: boolean;
     profileCompleted: boolean;
+    displayName?: string;
+    email?: string;
+    collegeEmail?: string;
   };
   latestPrediction: {
     _id: string;
