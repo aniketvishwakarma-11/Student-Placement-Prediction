@@ -20,14 +20,15 @@ This project combines:
 - **Modern Web Development**
 - **Machine Learning**
 - **Data Visualization**
-- **Authentication & Role-based Access**
+- **Firebase Authentication & Role-based Access**
+- **Role-specific workflows** for admins, mentors, TPO, and students
 
 ---
 
 ## 🧠 Key Features
 
 ### 👨‍🎓 Student Features
-- Secure login using **Clerk Authentication**
+- Secure login using **Firebase Authentication** (ID token persisted via HTTP-only cookie)
 - **Resume Upload & Analysis (Two Pathways)**
   - **ML-Based Path**: Upload resume for ML model analysis
   - **AI-Based Path**: Upload resume for intelligent AI analysis using **Gemini AI** (with Cloudflare fallback)
@@ -71,6 +72,11 @@ This project combines:
   - Aptitude, Machine Test, and Interview videos (Beginner/Intermediate/Advanced)
   - YouTube integration with categorized resources
 
+### 🧭 Role-Specific Dashboards
+- **Admin**: create and manage users, assign mentors to students, and control account status.
+- **Mentor**: monitor assigned students, view assessment histories, and log feedback/notes that persist per student.
+- **TPO**: view multi-chart analytics, upload mock results in bulk, and manage company eligibility data.
+
 ### 📊 Visualization
 - Interactive **line graph** for prediction history
 - Tooltip showing **date, time & probability**
@@ -86,20 +92,19 @@ This project combines:
 - **Tailwind CSS**
 - **Recharts** (for graphs)
 - **Axios**
-- **Clerk Authentication**
+- **Firebase Authentication (Web SDK)**
 
 ### Backend
 - **Node.js**
 - **Express.js**
 - **MongoDB**
-- **JWT Authentication**
+- **Firebase Admin Authentication** (ID token verification)
 - **Multer** (file upload)
 - **AI Integrations**:
   - **Google Gemini AI 2.5** (primary AI model for analysis & chat)
   - **Cloudflare Workers AI** (fallback AI with Mistral-7B model)
   - **AI Orchestrator** (intelligent fallback system)
-  - **Affinda Resume Parser API** (resume parsing & extraction)
-- **Clerk Authentication** (for JWT validation)
+  - **Custom ML Resume Parser** (resume parsing & extraction)
 - REST APIs
 - Intelligent error handling and graceful fallback mechanisms
 
@@ -108,6 +113,11 @@ This project combines:
 - **Scikit-learn**
 - **Pandas & NumPy**
 - Trained model for placement prediction
+
+### Roles & Access Control
+- **Authentication**: Firebase client SDK issues ID tokens; backend verifies tokens with Firebase Admin and syncs profile data.
+- **Roles**: `admin`, `mentor`, `tpo`, `student` persisted in MongoDB; middleware gates each protected route set.
+- **Protected Routes**: All API routes expect a valid Firebase bearer token; `/api/auth/set-cookie` bridges client token to HTTP-only cookies for SSR requests.
 
 ---
 
@@ -232,7 +242,7 @@ Return Error (with helpful retry message)
 
 #### Path 2: AI-Based Analysis (Smart)
 - Endpoint: `POST /api/resume/upload-ai`
-- Uses **Affinda Resume Parser** + **AI Orchestrator** for analysis
+- Uses **ML Resume Parser** + **AI Orchestrator** for analysis
 - Temporary analysis (not saved to DB for privacy)
 - Provides comprehensive AI-powered insights
 
@@ -296,11 +306,11 @@ cd Student-Placement-Prediction
 ```
 
 ### 2️⃣ Setup Frontend
-```bashC
+```bash
 cd frontend
 npm install
 npm run dev
-```C
+```
 
 ### 3️⃣ Setup Backend
 ```bash
@@ -319,8 +329,10 @@ Create `.env` files in both **frontend** and **backend** directories.
 PORT=5000
 NODE_ENV=development
 
-# ─── Authentication (Clerk) ───
-CLERK_SECRET_KEY=your_clerk_secret_key
+# ─── Authentication (Firebase Admin) ───
+# Provide either the full JSON string or a path to the service account file
+FIREBASE_ADMIN_KEY_JSON={"type":"service_account",...}
+# FIREBASE_ADMIN_KEY_PATH=/absolute/path/to/serviceAccount.json
 
 # ─── Database (MongoDB) ───
 MONGODB_URI=your_mongodb_connection_string
@@ -332,13 +344,8 @@ GEMINI_API_KEY=your_gemini_api_key
 CLOUDFLARE_ACCOUNT_ID=your_cloudflare_account_id
 CLOUDFLARE_API_TOKEN=your_cloudflare_api_token
 
-# ─── Resume Parsing (Affinda) ───
-AFFINDA_API_KEY=your_affinda_api_key
-AFFINDA_WORKSPACE_ID=your_affinda_workspace_id
-AFFINDA_DOCUMENT_TYPE_ID=resume
-
 # ─── ML Service ───
-ML_SERVICE_URL=http://localhost:5000
+ML_SERVICE_URL=http://localhost:8000
 
 # ─── Frontend ───
 FRONTEND_URL=http://localhost:3000
@@ -346,18 +353,21 @@ FRONTEND_URL=http://localhost:3000
 
 #### Frontend `.env.local` file:
 ```env
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
-CLERK_SECRET_KEY=your_clerk_secret_key
 NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_firebase_auth_domain
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_firebase_project_id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_firebase_storage_bucket
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_firebase_sender_id
+NEXT_PUBLIC_FIREBASE_APP_ID=your_firebase_app_id
 ```
 
 ### 5️⃣ Get API Keys
 
-1. **Clerk**: https://dashboard.clerk.com
+1. **Firebase**: https://console.firebase.google.com (Web app config + service account key)
 2. **Google Gemini**: https://makersuite.google.com/app/apikey
 3. **Cloudflare**: https://dash.cloudflare.com/ (Account ID & API Token)
-4. **Affinda**: https://api.affinda.com (Resume Parser)
-5. **MongoDB**: https://www.mongodb.com/cloud/atlas
+4. **MongoDB**: https://www.mongodb.com/cloud/atlas
 
 ---
 

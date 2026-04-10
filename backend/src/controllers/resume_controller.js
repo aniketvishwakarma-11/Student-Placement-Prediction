@@ -43,55 +43,35 @@ exports.uploadResume = async (req, res) => {
   }
 };
 
-// ─── AI PATH (new — Affinda + Gemini, no DB save) ────────────────────────────
+// ─── AI PATH (ML Service + Gemini, no DB save) ────────────────────────────
 exports.uploadResumeWithAI = async (req, res) => {
   try {
-    const file = req.file; 
+    const file = req.file;
 
     if (!file) {
       return res.status(400).json({ error: "No file uploaded" });
     }
 
-    // 1. Send to Affinda
+    // 1. Parse resume using ML Service
     const formData = new FormData();
     formData.append("file", file.buffer, file.originalname);
-    formData.append("workspace", process.env.AFFINDA_WORKSPACE_ID);
-    formData.append("documentType", process.env.AFFINDA_DOCUMENT_TYPE_ID);
 
-    const affindaRes = await axios.post(
-      "https://api.affinda.com/v3/documents",
+    const parsed = await axios.post(
+      `${process.env.ML_SERVICE_URL}/parse-resume`,
       formData,
-      {
-        headers: {
-          Authorization: `Bearer ${process.env.AFFINDA_API_KEY}`,
-          ...formData.getHeaders(),
-        },
-      }
+      { headers: formData.getHeaders() }
     );
 
-    const data = affindaRes.data.data;
+    const data = parsed.data.data;
 
-    //Use when affinda expires or if you want to test without affinda
-    // With your own ML service:
-    // const formData = new FormData();
-    // formData.append("file", file.buffer, file.originalname);
-
-    // const parsed = await axios.post(
-    //   `${process.env.ML_SERVICE_URL}/parse-resume`,
-    //   formData,
-    //   { headers: formData.getHeaders() }
-    // );
-
-    // const data = parsed.data;
-
-    // 2. Build text for Gemini
+    // 2. Build text for AI Analysis
     const extractedText = [
       data.summary?.raw || "",
       data.objective?.raw || "",
       (data.project || []).map((p) => p.raw).join(" "),
     ].join("\n");
 
-    // 3. Call AI (Cloudflare with Gemini fallback)
+    // 3. Call AI (Gemini with Cloudflare fallback)
     const { result: aiResult, model } = await orchestrateAnalyzeResume({
       text: extractedText,
       name: data.candidateName?.raw,
@@ -116,7 +96,7 @@ exports.uploadResumeWithAI = async (req, res) => {
 
   } catch (error) {
     console.error("uploadResumeWithAI error:", error.response?.data || error.message);
-    res.status(500).json({ error: "AI is overwhelmed right now. Try again in a minute." });
+    res.status(500).json({ error: "Failed to parse resume. Please try again." });
   }
 };
 

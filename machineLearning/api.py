@@ -308,3 +308,25 @@ async def analyze_resume(file: UploadFile = File(...)):
         **parsed,
         "ats_score": ats
     }
+
+
+# -------------------------
+# Resume Parsing (for AI analysis)
+# -------------------------
+@app.post("/parse-resume")
+async def parse_resume_endpoint(file: UploadFile = File(...)):
+    """Parse resume and return structured data for AI analysis"""
+    parsed = parse_resume(file.file)
+
+    return {
+        "data": {
+            "candidateName": {"raw": parsed.get("name")},
+            "email": [{"raw": parsed.get("email")}] if parsed.get("email") else [],
+            "phoneNumber": [{"raw": parsed.get("phone")}] if parsed.get("phone") else [],
+            "location": {"raw": parsed.get("stream")},
+            "summary": {"raw": " ".join(parsed.get("skills", []))},
+            "objective": {"raw": " ".join(parsed.get("achievements", []))},
+            "project": [{"raw": p} for p in parsed.get("projects_list", [])] if parsed.get("projects_list") else [],
+            "education": parsed.get("education"),
+        }
+    }
