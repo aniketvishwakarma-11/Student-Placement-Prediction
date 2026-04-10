@@ -62,14 +62,33 @@ exports.uploadResumeWithAI = async (req, res) => {
       { headers: formData.getHeaders() }
     );
 
-    const data = parsed.data.data;
+    const data = parsed.data?.data || {};
+
+    const projectText = Array.isArray(data.project)
+      ? data.project.map((p) => p?.raw || "").filter(Boolean).join("\n")
+      : "";
+
+    const educationText = Array.isArray(data.education)
+      ? data.education.map((e) => e?.raw || "").filter(Boolean).join("\n")
+      : "";
 
     // 2. Build text for AI Analysis
     const extractedText = [
       data.summary?.raw || "",
       data.objective?.raw || "",
-      (data.project || []).map((p) => p.raw).join(" "),
-    ].join("\n");
+      projectText,
+      educationText,
+      data.rawText || "",
+    ]
+      .filter(Boolean)
+      .join("\n\n")
+      .slice(0, 8000);
+
+    if (extractedText.length < 80) {
+      return res.status(422).json({
+        error: "Could not extract enough resume text for AI analysis. Please upload a clear PDF or DOCX file.",
+      });
+    }
 
     // 3. Call AI (Gemini with Cloudflare fallback)
     const { result: aiResult, model } = await orchestrateAnalyzeResume({
@@ -95,7 +114,17 @@ exports.uploadResumeWithAI = async (req, res) => {
     });
 
   } catch (error) {
+    const upstreamStatus = error.response?.status;
+    const upstreamDetail = error.response?.data?.detail || error.response?.data?.error;
+
     console.error("uploadResumeWithAI error:", error.response?.data || error.message);
+
+    if (upstreamStatus === 422) {
+      return res.status(422).json({
+        error: upstreamDetail || "Resume could not be parsed reliably. Please upload a clear PDF or DOCX file.",
+      });
+    }
+
     res.status(500).json({ error: "Failed to parse resume. Please try again." });
   }
 };

@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import joblib
 import pandas as pd
@@ -300,8 +300,13 @@ def predict_academic(data: AcademicOnlyInput):
 
 @app.post("/analyze-resume")
 async def analyze_resume(file: UploadFile = File(...)):
+    try:
+        parsed = parse_resume(file.file, filename=file.filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Resume parsing failed: {exc}") from exc
 
-    parsed = parse_resume(file.file)
     ats = calculate_ats(parsed)
 
     return {
@@ -316,17 +321,31 @@ async def analyze_resume(file: UploadFile = File(...)):
 @app.post("/parse-resume")
 async def parse_resume_endpoint(file: UploadFile = File(...)):
     """Parse resume and return structured data for AI analysis"""
-    parsed = parse_resume(file.file)
+    try:
+        parsed = parse_resume(file.file, filename=file.filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Resume parsing failed: {exc}") from exc
+
+    contact_info = parsed.get("contact_info", {})
+    education_entries = parsed.get("education", [])
+    project_entries = parsed.get("projects_list", [])
+    summary_text = " ".join(parsed.get("skills", []))
+    objective_text = " ".join(parsed.get("achievements", []))
+    if not summary_text:
+        summary_text = parsed.get("raw_text", "")[:600]
 
     return {
         "data": {
             "candidateName": {"raw": parsed.get("name")},
-            "email": [{"raw": parsed.get("email")}] if parsed.get("email") else [],
-            "phoneNumber": [{"raw": parsed.get("phone")}] if parsed.get("phone") else [],
+            "email": [{"raw": contact_info.get("email")}] if contact_info.get("email") else [],
+            "phoneNumber": [{"raw": contact_info.get("phone")}] if contact_info.get("phone") else [],
             "location": {"raw": parsed.get("stream")},
-            "summary": {"raw": " ".join(parsed.get("skills", []))},
-            "objective": {"raw": " ".join(parsed.get("achievements", []))},
-            "project": [{"raw": p} for p in parsed.get("projects_list", [])] if parsed.get("projects_list") else [],
-            "education": parsed.get("education"),
+            "summary": {"raw": summary_text},
+            "objective": {"raw": objective_text},
+            "project": [{"raw": project} for project in project_entries],
+            "education": [{"raw": row} for row in education_entries],
+            "rawText": parsed.get("raw_text", ""),
         }
     }

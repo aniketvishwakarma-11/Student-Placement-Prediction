@@ -1,6 +1,11 @@
+import os
 import re
 
 import pdfplumber
+from docx import Document
+
+
+SUPPORTED_RESUME_EXTENSIONS = {".pdf", ".docx"}
 
 
 SKILL_PATTERNS = {
@@ -186,13 +191,21 @@ STREAM_PATTERNS = {
 
 
 def normalize_text(text):
-    lowered = text.lower().replace("\r", "\n")
-    lowered = re.sub(r"[ \t]+", " ", lowered)
-    lowered = re.sub(r"\n{2,}", "\n\n", lowered)
-    return lowered.strip()
+    cleaned = text.replace("\r", "\n")
+    cleaned = re.sub(r"[ \t]+", " ", cleaned)
+    cleaned = re.sub(r"\n{2,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
+def _safe_seek(file):
+    try:
+        file.seek(0)
+    except Exception:
+        pass
 
 
 def extract_text_from_pdf(file):
+    _safe_seek(file)
     pages = []
     with pdfplumber.open(file) as pdf:
         for page in pdf.pages:
@@ -200,13 +213,56 @@ def extract_text_from_pdf(file):
     return normalize_text("\n".join(pages))
 
 
+def extract_text_from_docx(file):
+    _safe_seek(file)
+    document = Document(file)
+    lines = [
+        paragraph.text
+        for paragraph in document.paragraphs
+        if paragraph.text and paragraph.text.strip()
+    ]
+    return normalize_text("\n".join(lines))
+
+
+def extract_resume_text(file, filename=None):
+    extension = os.path.splitext(filename or "")[1].lower()
+
+    if extension == ".doc":
+        raise ValueError("DOC format is not supported. Please upload PDF or DOCX.")
+
+    if extension and extension not in SUPPORTED_RESUME_EXTENSIONS:
+        raise ValueError("Unsupported resume format. Please upload PDF or DOCX.")
+
+    if extension == ".pdf":
+        extractors = [extract_text_from_pdf]
+    elif extension == ".docx":
+        extractors = [extract_text_from_docx]
+    else:
+        # Auto-detect when extension is missing.
+        extractors = [extract_text_from_pdf, extract_text_from_docx]
+
+    errors = []
+    for extractor in extractors:
+        try:
+            text = extractor(file)
+            if len(text) >= 40:
+                return text
+        except Exception as exc:
+            errors.append(str(exc))
+        finally:
+            _safe_seek(file)
+
+    error_msg = "; ".join(errors) if errors else "No readable text found in resume"
+    raise ValueError(f"Failed to parse resume: {error_msg}")
+
+
 def extract_section(text, headers):
     section_pattern = "|".join(re.escape(header) for header in headers)
     all_headers_pattern = "|".join(re.escape(header) for header in SECTION_HEADERS)
     match = re.search(
-        rf"(?:^|\n)\s*(?:{section_pattern})\s*\n+(.*?)(?=\n\s*(?:{all_headers_pattern})\s*\n|$)",
+        rf"(?:^|\n)\s*(?:{section_pattern})\s*:?\s*\n+(.*?)(?=\n\s*(?:{all_headers_pattern})\s*:?\s*\n|$)",
         text,
-        re.DOTALL,
+        re.DOTALL | re.IGNORECASE,
     )
     return match.group(1).strip() if match else ""
 
@@ -214,30 +270,47 @@ def extract_section(text, headers):
 def extract_skills(text):
     skills = []
     for skill, patterns in SKILL_PATTERNS.items():
-        if any(re.search(pattern, text) for pattern in patterns):
+        if any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns):
             skills.append(skill)
     return skills
 
 
-def extract_projects(text):
+def _dedupe_preserve_order(items):
+    seen = set()
+    result = []
+    for item in items:
+        if not item or item in seen:
+            continue
+        seen.add(item)
+        result.append(item)
+    return result
+
+
+def extract_project_list(text, limit=4):
     project_section = extract_section(text, ["projects", "academic projects", "personal projects"])
     if not project_section:
-        return 0
+        return []
 
     lines = [line.strip(" -|:\t") for line in project_section.splitlines() if line.strip()]
     project_lines = []
 
     for line in lines:
-        if len(line) < 8:
-            continue
-        if any(token in line for token in ["technologies", "github", "demo", "http", "www."]):
-            continue
-        if re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b", line):
-            continue
-        project_lines.append(line)
+        normalized_line = re.sub(r"\s+", " ", line).strip()
+        lower_line = normalized_line.lower()
 
-    unique_projects = list(dict.fromkeys(project_lines))
-    return min(len(unique_projects), 4)
+        if len(normalized_line) < 8:
+            continue
+        if any(token in lower_line for token in ["technologies", "github", "demo", "http", "www."]):
+            continue
+        if re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b", lower_line):
+            continue
+        project_lines.append(normalized_line)
+
+    return _dedupe_preserve_order(project_lines)[:limit]
+
+
+def extract_projects(text):
+    return len(extract_project_list(text))
 
 
 def extract_internships(text):
@@ -251,13 +324,13 @@ def extract_internships(text):
     internship_lines = [
         line
         for line in lines
-        if re.search(r"\b(internship|intern|trainee|apprentice)\b", line)
+        if re.search(r"\b(internship|intern|trainee|apprentice)\b", line, re.IGNORECASE)
     ]
 
     if internship_lines:
         return min(len(dict.fromkeys(internship_lines)), 2)
 
-    keyword_matches = re.findall(r"\b(internship|intern|training)\b", text)
+    keyword_matches = re.findall(r"\b(internship|intern|training)\b", text, re.IGNORECASE)
     return min(len(keyword_matches), 2)
 
 
@@ -266,7 +339,7 @@ def _extract_percentage_block(text, labels):
     match = re.search(
         rf"(?:{label_pattern}).{{0,80}}?(\d{{2,3}}(?:\.\d+)?)\s*%",
         text,
-        re.DOTALL,
+        re.DOTALL | re.IGNORECASE,
     )
     return float(match.group(1)) if match else None
 
@@ -320,6 +393,7 @@ def extract_cgpa(text):
     match = re.search(
         r"\b(?:cgpa|gpa)\b\s*[:\-]?\s*([0-9](?:\.\d+)?)\s*(?:/ ?10)?",
         text,
+        re.IGNORECASE,
     )
     if not match:
         return None
@@ -371,23 +445,35 @@ def extract_experience_details(text):
     """Extract detailed experience information from text."""
     experience_section = extract_section(text, ["experience", "work experience", "professional experience"])
     if not experience_section:
-        return {"count": 0, "details": []}
+        return {
+            "count": 0,
+            "companies": [],
+            "total_months_experience": 0,
+            "has_internship": False,
+            "has_fulltime": False,
+        }
 
     lines = [line.strip(" -|:") for line in experience_section.splitlines() if line.strip()]
     
-    # Extract company names (often capitalized)
-    company_pattern = r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\b"
-    companies = list(set(re.findall(company_pattern, experience_section)))
+    # Extract company-like names from title lines.
+    company_pattern = r"\b([A-Z][A-Za-z&.-]+(?:\s+[A-Z][A-Za-z&.-]+){0,3})\b"
+    companies = _dedupe_preserve_order(re.findall(company_pattern, experience_section))
     
     # Extract duration mentions
-    duration_pattern = r"(\d+)\s*(?:years?|months?|yrs?|mos?)"
-    durations = re.findall(duration_pattern, experience_section)
-    total_experience = sum(int(d) for d in durations) if durations else 0
+    duration_pattern = r"(\d+)\s*(years?|months?|yrs?|mos?)"
+    durations = re.findall(duration_pattern, experience_section, re.IGNORECASE)
+    total_months_experience = 0
+    for value, unit in durations:
+        value_int = int(value)
+        if unit.lower().startswith("y"):
+            total_months_experience += value_int * 12
+        else:
+            total_months_experience += value_int
     
     experience_details = {
         "count": len([l for l in lines if len(l) > 10]),
         "companies": companies[:5],
-        "total_months_experience": total_experience * 12,
+        "total_months_experience": total_months_experience,
         "has_internship": bool(re.search(r"\b(internship|intern)\b", experience_section, re.IGNORECASE)),
         "has_fulltime": bool(re.search(r"\b(full.?time|fulltime|permanent)\b", experience_section, re.IGNORECASE)),
     }
@@ -399,39 +485,102 @@ def extract_contact_info(text):
     contact = {}
     
     # Email extraction
-    email_match = re.search(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b", text)
+    email_match = re.search(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", text)
     if email_match:
         contact["email"] = email_match.group(0)
     
-    # Phone extraction (basic patterns)
-    phone_match = re.search(r"\b(?:\+\d{1,3}[-.]?)?\(?\d{3}\)?[-.]?\d{3}[-.]?\d{4}\b", text)
-    if phone_match:
-        contact["phone"] = phone_match.group(0)
+    # Phone extraction with support for international and local formats.
+    phone_candidates = re.findall(
+        r"(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{2,4}\)?[-.\s]?)?\d{3,5}[-.\s]?\d{4}",
+        text,
+    )
+    for candidate in phone_candidates:
+        digits = re.sub(r"\D", "", candidate)
+        if 10 <= len(digits) <= 13:
+            contact["phone"] = candidate.strip()
+            break
     
     # LinkedIn URL
-    linkedin_match = re.search(r"linkedin\.com/in/[a-zA-Z0-9-]+", text, re.IGNORECASE)
+    linkedin_match = re.search(
+        r"(?:https?://)?(?:www\.)?linkedin\.com/in/[A-Za-z0-9-_/]+",
+        text,
+        re.IGNORECASE,
+    )
     if linkedin_match:
         contact["linkedin"] = linkedin_match.group(0)
     
     # GitHub URL
-    github_match = re.search(r"github\.com/[a-zA-Z0-9-]+", text, re.IGNORECASE)
+    github_match = re.search(
+        r"(?:https?://)?(?:www\.)?github\.com/[A-Za-z0-9-_/]+",
+        text,
+        re.IGNORECASE,
+    )
     if github_match:
         contact["github"] = github_match.group(0)
     
     return contact
 
 
+def extract_candidate_name(text):
+    """Best-effort extraction from top resume lines."""
+    first_lines = [line.strip(" -|:\t") for line in text.splitlines()[:12] if line.strip()]
+
+    for line in first_lines:
+        lower_line = line.lower()
+
+        if "@" in line or "linkedin" in lower_line or "github" in lower_line or "http" in lower_line:
+            continue
+        if re.search(r"\d{2,}", line):
+            continue
+        if lower_line in SECTION_HEADERS:
+            continue
+
+        words = [word for word in re.split(r"\s+", line) if word]
+        if 2 <= len(words) <= 5 and all(re.match(r"^[A-Za-z][A-Za-z'.-]*$", word) for word in words):
+            return " ".join(words)
+
+    return None
+
+
+def extract_education(text, limit=5):
+    """Extract key education lines for AI analysis context."""
+    education_section = extract_section(text, ["education"])
+    if not education_section:
+        return []
+
+    lines = [line.strip(" -|:\t") for line in education_section.splitlines() if line.strip()]
+    education_lines = []
+    for line in lines:
+        normalized_line = re.sub(r"\s+", " ", line).strip()
+        if len(normalized_line) < 6:
+            continue
+        if re.search(
+            r"\b(b\.?tech|b\.?e|m\.?tech|m\.?e|bachelor|master|diploma|ssc|hsc|10th|12th|cgpa|gpa|%)\b",
+            normalized_line,
+            re.IGNORECASE,
+        ):
+            education_lines.append(normalized_line)
+
+    return _dedupe_preserve_order(education_lines)[:limit]
+
+
 def extract_stream(text):
     for stream, patterns in STREAM_PATTERNS.items():
-        if any(re.search(pattern, text) for pattern in patterns):
+        if any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns):
             return stream
     return None
 
 
-def parse_resume(file):
-    text = extract_text_from_pdf(file)
+def parse_resume(file, filename=None):
+    text = extract_resume_text(file, filename=filename)
+    if len(text) < 40:
+        raise ValueError("Resume text is too short to parse reliably")
+
     ssc, hsc = extract_academics(text)
     cgpa = extract_cgpa(text)
+    contact_info = extract_contact_info(text)
+    project_list = extract_project_list(text)
+    education = extract_education(text)
     
     # Validate extracted data
     ssc = validate_percentage(ssc)
@@ -440,7 +589,8 @@ def parse_resume(file):
 
     parsed_data = {
         "skills": extract_skills(text),
-        "projects": extract_projects(text),
+        "projects": len(project_list),
+        "projects_list": project_list,
         "internships": extract_internships(text),
         "ssc_percentage": ssc,
         "hsc_percentage": hsc,
@@ -450,7 +600,12 @@ def parse_resume(file):
         "achievements": extract_achievements(text),
         "languages": extract_languages(text),
         "experience_details": extract_experience_details(text),
-        "contact_info": extract_contact_info(text),
+        "contact_info": contact_info,
+        "name": extract_candidate_name(text),
+        "email": contact_info.get("email"),
+        "phone": contact_info.get("phone"),
+        "education": education,
+        "raw_text": text,
     }
     
     return parsed_data

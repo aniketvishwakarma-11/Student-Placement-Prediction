@@ -1,9 +1,11 @@
 const admin = require("firebase-admin");
+const path = require("path");
+const fs = require("fs");
 
 // Load service account from env to avoid bundling JSON in repo
 function loadServiceAccount() {
   const inlineJson = process.env.FIREBASE_ADMIN_KEY_JSON;
-  const filePath =
+  let filePath =
     process.env.FIREBASE_ADMIN_KEY_PATH || process.env.GOOGLE_APPLICATION_CREDENTIALS;
 
   if (inlineJson) {
@@ -15,6 +17,15 @@ function loadServiceAccount() {
   }
 
   if (filePath) {
+    // Resolve relative paths from project root (backend directory)
+    if (!path.isAbsolute(filePath)) {
+      filePath = path.resolve(__dirname, "../../", filePath);
+    }
+
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`Firebase service account file not found at: ${filePath}`);
+    }
+
     // eslint-disable-next-line import/no-dynamic-require, global-require
     return require(filePath);
   }

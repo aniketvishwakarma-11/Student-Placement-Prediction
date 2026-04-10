@@ -205,7 +205,7 @@ export default function ATSPage() {
                         <input
                             ref={aiFileRef}
                             type="file"
-                            accept=".pdf,.doc,.docx"
+                            accept=".pdf,.docx"
                             className="hidden"
                             onChange={handleAIFileChange}
                         />
