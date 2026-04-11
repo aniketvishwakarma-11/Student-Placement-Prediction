@@ -13,6 +13,7 @@ import {
   setPagination,
 } from "@/redux/slices/adminSlice";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { SkeletonCard } from "@/components/Skeletons";
 
 export default function AdminMentors() {
   const dispatch = useAppDispatch();
@@ -251,7 +252,9 @@ export default function AdminMentors() {
       {/* Mentor Boxes */}
       <div className="space-y-4">
         {loading ? (
-          <div className="text-center py-10 bg-white rounded-lg shadow">Loading assignments...</div>
+          <div className="space-y-4">
+            <SkeletonCard count={5} animation="pulse" />
+          </div>
         ) : assignments.length === 0 ? (
           <div className="text-center py-10 bg-white rounded-lg shadow text-slate-600">No assignments found</div>
         ) : (

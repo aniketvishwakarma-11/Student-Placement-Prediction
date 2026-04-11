@@ -7,6 +7,7 @@ import api from "@/lib/axios";
 import { setStudents, setLoading, setError } from "@/redux/slices/mentorSlice";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import Link from "next/link";
+import { SkeletonCard, SkeletonText } from "@/components/Skeletons";
 
 export default function MentorStudents() {
   const router = useRouter();
@@ -45,7 +46,15 @@ export default function MentorStudents() {
   }, [dispatch, getToken, isLoaded, isSignedIn]);
 
   if (loading) {
-    return <div className="text-center py-10">Loading students...</div>;
+    return (
+      <div className="space-y-6">
+        <SkeletonText lines={1} className="h-10 w-1/4" />
+        <SkeletonText lines={1} className="h-10 w-full sm:w-96" />
+        <div className="space-y-4">
+          <SkeletonCard count={5} animation="pulse" />
+        </div>
+      </div>
+    );
   }
 
   const filteredStudents = students.filter((item) => {

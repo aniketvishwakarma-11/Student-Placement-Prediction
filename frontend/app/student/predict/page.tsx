@@ -6,6 +6,7 @@ import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import api from "@/lib/axios";
+import { SkeletonCard, SkeletonText } from "@/components/Skeletons";
 
 type FormState = {
   aptitudeScore: string;
@@ -192,8 +193,21 @@ export default function PredictPage() {
 
   if (!isLoaded || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-slate-600">Loading...</p>
+      <div className="min-h-screen bg-slate-50 p-8">
+        <div className="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow space-y-6">
+          <SkeletonText lines={1} className="h-8 w-1/3" />
+          <SkeletonCard count={1} animation="pulse" />
+          <SkeletonText lines={2} className="h-4 w-full" />
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="space-y-2">
+                <SkeletonText lines={1} className="h-4 w-1/4" />
+                <SkeletonText lines={1} className="h-10 w-full" />
+              </div>
+            ))}
+          </div>
+          <SkeletonText lines={1} className="h-12 w-full" />
+        </div>
       </div>
     );
   }

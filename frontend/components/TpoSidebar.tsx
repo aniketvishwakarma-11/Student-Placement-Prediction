@@ -15,7 +15,7 @@ const TpoSidebar = () => {
   const navigationItems = [
     { name: "Dashboard", href: "/tpo/dashboard", icon: LayoutDashboard },
     { name: "Mock Results", href: "/tpo/mock-results", icon: BarChart3 },
-    { name: "Companies", href: "/tpo/companies", icon: Briefcase },
+    { name: "Companies", href: "/tpo/companies/list", icon: Briefcase },
     { name: "Streams", href: "/tpo/stream-details", icon: BookOpen },
   ];
 

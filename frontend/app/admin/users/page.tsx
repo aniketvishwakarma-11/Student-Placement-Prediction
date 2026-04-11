@@ -13,6 +13,7 @@ import {
   setPagination,
 } from "@/redux/slices/adminSlice";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { SkeletonTable } from "@/components/Skeletons";
 
 export default function AdminUsers() {
   const dispatch = useAppDispatch();
@@ -289,7 +290,9 @@ export default function AdminUsers() {
       {/* Users Table */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         {loading ? (
-          <div className="text-center py-10">Loading users...</div>
+          <div className="p-6">
+            <SkeletonTable rows={5} columns={5} animation="pulse" />
+          </div>
         ) : users.length === 0 ? (
           <div className="text-center py-10 text-slate-600">No users found</div>
         ) : (

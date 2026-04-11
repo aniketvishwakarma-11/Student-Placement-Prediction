@@ -8,6 +8,11 @@ import { auth } from "@/lib/firebase";
 import api from "@/lib/axios";
 import PredictionHistoryChart from "@/components/PredictionHistoryChart";
 import { useNotifications } from "@/hooks/useNotifications";
+import {
+  SkeletonCard,
+  SkeletonChart,
+  SkeletonText,
+} from "@/components/Skeletons";
 
 type Prediction = {
   _id: string;
@@ -31,6 +36,8 @@ export default function StudentDashboard() {
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [opportunities, setOpportunities] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
+  const [chartLoading, setChartLoading] = useState(false);
+  const [opportunitiesLoading, setOpportunitiesLoading] = useState(false);
   const [showMockBanner, setShowMockBanner] = useState(false);
 
   const handleLogout = async () => {
@@ -83,6 +90,7 @@ export default function StudentDashboard() {
         /* ============================
            2️⃣ FETCH PREDICTIONS
         ============================ */
+        setChartLoading(true);
         const predRes = await api.get("/predict", {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -90,10 +98,12 @@ export default function StudentDashboard() {
         });
 
         setPredictions(predRes.data);
+        setChartLoading(false);
 
         /* ============================
            3️⃣ FETCH ELIGIBLE OPPORTUNITIES
         ============================ */
+        setOpportunitiesLoading(true);
         try {
           const oppRes = await api.get("/company/eligible/list", {
             headers: {
@@ -114,6 +124,8 @@ export default function StudentDashboard() {
         } catch (error) {
           console.warn("Failed to fetch opportunities:", error);
           setOpportunities([]);
+        } finally {
+          setOpportunitiesLoading(false);
         }
 
         // Notifications already handled by useNotifications hook (initial load)
@@ -146,8 +158,17 @@ export default function StudentDashboard() {
   ============================ */
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-600">
-        Loading your prediction history...
+      <div className="min-h-screen bg-slate-50 p-8">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <SkeletonText lines={1} className="h-10 w-1/3" />
+
+          <div className="bg-white p-6 rounded-xl shadow">
+            <SkeletonText lines={1} className="mb-4 h-5 w-1/4" />
+            <SkeletonChart height="h-80" animation="shimmer" showLegend={false} />
+          </div>
+
+          <SkeletonCard count={3} animation="pulse" />
+        </div>
       </div>
     );
   }
@@ -216,43 +237,53 @@ export default function StudentDashboard() {
             📈 Placement Probability Trend
           </h2>
 
-          <PredictionHistoryChart data={chartData} />
+          {chartLoading ? (
+            <SkeletonChart animation="shimmer" showLegend={false} />
+          ) : (
+            <PredictionHistoryChart data={chartData} />
+          )}
         </div>
 
         {/* ✨ OPPORTUNITIES BANNER */}
-        {opportunities.length > 0 && (
-          <div className="mb-8 bg-linear-to-r from-emerald-50 to-green-50 border-2 border-emerald-300 rounded-xl p-6 shadow-md">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-emerald-900 mb-2">
-                  🎯 {opportunities.length} Upcoming Opportunit{opportunities.length !== 1 ? "ies" : "y"} Match Your Profile!
-                </h2>
-
-                <p className="text-sm text-emerald-800">
-                  Check out companies that are visiting and looking for students like you.
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {opportunities.map((opp) => (
-                    <div
-                      key={opp._id}
-                      className="inline-flex items-center gap-1 bg-white px-3 py-1 rounded-full border border-emerald-200 text-xs text-emerald-700 font-medium"
-                    >
-                      <span>{opp.name}</span>
-                      {opp.salary && <span className="text-emerald-600">• ₹{opp.salary}LPA</span>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                onClick={() => router.push("/student/opportunities")}
-                className="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition font-medium text-sm whitespace-nowrap"
-              >
-                View All →
-              </button>
-            </div>
+        {opportunitiesLoading ? (
+          <div className="mb-8">
+            <SkeletonCard count={1} animation="pulse" />
           </div>
+        ) : (
+          opportunities.length > 0 && (
+            <div className="mb-8 bg-linear-to-r from-emerald-50 to-green-50 border-2 border-emerald-300 rounded-xl p-6 shadow-md">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-semibold text-emerald-900 mb-2">
+                    🎯 {opportunities.length} Upcoming Opportunit{opportunities.length !== 1 ? "ies" : "y"} Match Your Profile!
+                  </h2>
+
+                  <p className="text-sm text-emerald-800">
+                    Check out companies that are visiting and looking for students like you.
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {opportunities.map((opp) => (
+                      <div
+                        key={opp._id}
+                        className="inline-flex items-center gap-1 bg-white px-3 py-1 rounded-full border border-emerald-200 text-xs text-emerald-700 font-medium"
+                      >
+                        <span>{opp.name}</span>
+                        {opp.salary && <span className="text-emerald-600">• ₹{opp.salary}LPA</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => router.push("/student/opportunities")}
+                  className="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition font-medium text-sm whitespace-nowrap"
+                >
+                  View All →
+                </button>
+              </div>
+            </div>
+          )
         )}
 
         {/* 🔔 Notifications banner (mock results) */}

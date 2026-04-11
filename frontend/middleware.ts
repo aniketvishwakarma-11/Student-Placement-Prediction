@@ -40,7 +40,9 @@ export function middleware(request: NextRequest) {
     const expectedRole = roleProtectedPrefixes[matchedRolePrefix];
 
     if (!userRole) {
-      return NextResponse.redirect(new URL('/post-auth', request.url));
+      // Allow route access even if role cookie is temporarily missing.
+      // Client pages still verify role against backend profile API.
+      return NextResponse.next();
     }
 
     if (userRole !== expectedRole) {

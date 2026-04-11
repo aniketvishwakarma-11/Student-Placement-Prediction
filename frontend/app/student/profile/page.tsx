@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import api from "@/lib/axios";
+import { SkeletonCard, SkeletonText } from "@/components/Skeletons";
 
 interface Mentor {
   clerkUserId: string;
@@ -320,8 +321,17 @@ export default function StudentProfile() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-slate-600">Loading profile...</p>
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+        <div className="bg-white p-10 rounded-2xl shadow-lg w-full max-w-2xl space-y-6">
+          <SkeletonText lines={2} className="h-8 w-1/2 mb-8" />
+          <SkeletonCard count={1} animation="pulse" />
+          <SkeletonText lines={1} className="h-12 w-full" />
+          <div className="space-y-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <SkeletonText key={i} lines={1} className="h-10 w-full" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

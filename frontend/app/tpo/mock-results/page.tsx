@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { SkeletonTable, SkeletonText } from "@/components/Skeletons";
 
 interface MockResultRow {
   _id: string;
@@ -148,8 +149,16 @@ export default function TPOMockResultsPage() {
   if (!isSignedIn) return null;
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-600">
-        Loading mock results...
+      <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <SkeletonText lines={2} className="h-8 w-1/2" />
+          <div className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
+            <SkeletonText lines={1} className="h-10 w-full" />
+          </div>
+          <div className="bg-white border border-slate-200 rounded-lg p-6">
+            <SkeletonTable rows={10} columns={6} animation="pulse" />
+          </div>
+        </div>
       </div>
     );
   }

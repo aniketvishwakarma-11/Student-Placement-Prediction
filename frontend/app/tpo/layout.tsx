@@ -12,7 +12,7 @@ import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 const navigationItems = [
   { href: "/tpo/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/tpo/mock-results", icon: BarChart3, label: "Mock Results" },
-  { href: "/tpo/companies", icon: Briefcase, label: "Companies" },
+  { href: "/tpo/companies/list", icon: Briefcase, label: "Companies" },
   { href: "/tpo/stream-details", icon: BookOpen, label: "Streams" },
 ];
 

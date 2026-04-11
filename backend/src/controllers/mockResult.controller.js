@@ -13,9 +13,9 @@ const REQUIRED_HEADERS = [
   "name",
   "branch",
   "aptitude_marks_out_of_30",
-  "machine_test_marks_out_of_10",
+  "machine_test_marks_out_of_20",
   "interview_marks_out_of_100",
-  "total_marks_out_of_140",
+  "total_marks_out_of_150",
 ];
 
 const headerKey = (header) => {
@@ -203,9 +203,9 @@ exports.uploadMockResults = async (req, res) => {
         name: row.name?.trim() || null,
         branch: row.branch?.trim() || null,
         aptitudeScore: Number(row.aptitude_marks_out_of_30) || 0,
-        machineTestScore: Number(row.machine_test_marks_out_of_10) || 0,
+        machineTestScore: Number(row.machine_test_marks_out_of_20) || 0,
         mockInterviewScore: Number(row.interview_marks_out_of_100) || 0,
-        totalScore: Number(row.total_marks_out_of_140) || 0,
+        totalScore: Number(row.total_marks_out_of_150) || 0,
       };
     });
 

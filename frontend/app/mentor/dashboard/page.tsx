@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import api from "@/lib/axios";
 import { setStats, setLoading, setError } from "@/redux/slices/mentorSlice";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { SkeletonCard, SkeletonText } from "@/components/Skeletons";
 
 export default function MentorDashboard() {
   const dispatch = useAppDispatch();
@@ -43,7 +44,25 @@ export default function MentorDashboard() {
   }, [dispatch, getToken]);
 
   if (loading) {
-    return <div className="text-center py-10">Loading dashboard...</div>;
+    return (
+      <div className="space-y-8">
+        <SkeletonText lines={1} className="h-10 w-1/4" />
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="bg-white p-6 rounded-lg shadow-md space-y-3">
+              <SkeletonText lines={1} className="h-4 w-1/2" />
+              <SkeletonText lines={1} className="h-8 w-3/4" />
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-4">
+          <SkeletonText lines={1} className="h-6 w-1/4" />
+          <SkeletonCard count={3} animation="pulse" />
+        </div>
+      </div>
+    );
   }
 
   return (
