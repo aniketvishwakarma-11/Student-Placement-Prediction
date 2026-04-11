@@ -103,8 +103,34 @@ const predictionSchema = new mongoose.Schema(
       enum: ["Placed", "Not Placed"],
       required: true,
     },
+
+    // 🔹 SOURCE TRACKING
+    source: {
+      type: String,
+      enum: ["manual", "mock"],
+      default: "manual",
+      index: true,
+    },
+
+    // 🔹 MOCK RESULT LINKAGE
+    mockResultId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "MockResult",
+      default: null,
+    },
+
+    // 🔹 BATCH REFERENCE FOR MOCK PREDICTIONS
+    batchId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "MockResultBatch",
+      default: null,
+    },
   },
   { timestamps: true }
 );
+
+// Index for efficient querying of latest predictions by source
+predictionSchema.index({ clerkUserId: 1, source: 1, createdAt: -1 });
+predictionSchema.index({ clerkUserId: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Prediction", predictionSchema);

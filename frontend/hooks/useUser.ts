@@ -29,7 +29,7 @@ export function useUser() {
         // Get MongoDB user profile data from backend
         const token = localStorage.getItem('firebaseToken');
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/profile`,
+          `${process.env.NEXT_PUBLIC_API_URL}/profile`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

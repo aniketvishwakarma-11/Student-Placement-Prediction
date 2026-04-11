@@ -149,7 +149,7 @@ const buildMlPayload = (user, scores) => {
   };
 };
 
-const runPrediction = async (user, scores) => {
+const runPrediction = async (user, scores, batchId = null) => {
   const mlPayload = buildMlPayload(user, scores);
   const mlResponse = await axios.post(
     `${process.env.ML_SERVICE_URL}/predict`,
@@ -176,6 +176,9 @@ const runPrediction = async (user, scores) => {
     academic_probability,
     mock_probability,
     result,
+    // 🔹 NEW: Track source as "mock" when called from uploadMockResults
+    source: batchId ? "mock" : "manual",
+    batchId: batchId || null,
   });
 
   return { prediction, probability, result };
@@ -211,13 +214,21 @@ exports.uploadMockResults = async (req, res) => {
 
     const emails = [...new Set(normalizedRows.map((r) => r.collegeEmail).filter(Boolean))];
 
-    const users = await User.find({ collegeEmail: { $in: emails }, role: "student" }).lean();
+    // 🔹 FIX: Make email query case-insensitive using regex
+    const emailRegexPatterns = emails.map(email => new RegExp(`^${email}$`, 'i'));
+    const users = await User.find({
+      collegeEmail: { $in: emailRegexPatterns },
+      role: "student"
+    }).lean();
+    
     const userByEmail = new Map();
     const studentIds = [];
     users.forEach((u) => {
       userByEmail.set((u.collegeEmail || "").toLowerCase(), u);
       studentIds.push(u._id);
     });
+
+    console.log(`📧 EMAIL MATCHING DEBUG: Found ${users.length} users out of ${emails.length} emails from file`);
 
     const mentorAssignments = await MentorStudent.find({
       studentId: { $in: studentIds },
@@ -271,6 +282,10 @@ exports.uploadMockResults = async (req, res) => {
 
       if (!user) {
         unmatchedCount += 1;
+        // Debug: log first few unmatched to see pattern
+        if (unmatchedCount <= 3) {
+          console.log(`❌ UNMATCHED: ${row.name} (${row.collegeEmail}) - not in userByEmail map`);
+        }
         docs.push({
           ...baseDoc,
           status: "unmatched",
@@ -279,6 +294,7 @@ exports.uploadMockResults = async (req, res) => {
         continue;
       }
 
+      console.log(`✅ MATCHED: ${row.name} (${row.collegeEmail}) → ${user.displayName}`);
       matchedCount += 1;
 
       baseDoc.clerkUserId = user.clerkUserId;
@@ -306,7 +322,7 @@ exports.uploadMockResults = async (req, res) => {
           aptitudeScore: row.aptitudeScore,
           machineTestScore: row.machineTestScore,
           mockInterviewScore: row.mockInterviewScore,
-        });
+        }, batch._id);  // 🔹 PASS BATCH ID
 
         docs.push({
           ...baseDoc,
@@ -345,7 +361,16 @@ exports.uploadMockResults = async (req, res) => {
     }
 
     if (docs.length > 0) {
-      await MockResult.insertMany(docs);
+      const createdMockResults = await MockResult.insertMany(docs);
+      
+      // 🔹 FIX: Update Predictions with mockResultId for bidirectional linking
+      const completedMocks = createdMockResults.filter(mr => mr.status === "completed" && mr.predictionId);
+      for (const mockResult of completedMocks) {
+        await Prediction.findByIdAndUpdate(mockResult.predictionId, {
+          mockResultId: mockResult._id,
+        });
+      }
+      console.log(`✅ UPDATED ${completedMocks.length} Predictions with mockResultId`);
     }
 
     if (notifications.length > 0) {

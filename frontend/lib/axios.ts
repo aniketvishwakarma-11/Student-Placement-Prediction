@@ -26,6 +26,13 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // 🔹 ADD CACHE PREVENTION HEADERS for prediction-related endpoints
+    if (config.url?.includes("/predict")) {
+      config.headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
+      config.headers["Pragma"] = "no-cache";
+      config.headers["Expires"] = "0";
+    }
+
     return config;
   },
   (error) => {

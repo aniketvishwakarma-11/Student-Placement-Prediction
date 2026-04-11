@@ -78,11 +78,24 @@ export default function ResultClient() {
     const load = async () => {
       try {
         const token = await getToken({ template: "backend" });
+        // 🔹 AGGRESSIVE CACHE BUSTING: Add headers and params
         const res = await api.get("/predict", {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { 
+            Authorization: `Bearer ${token}`,
+            "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
+          },
+          params: { t: Date.now() }, // Force fresh request
         });
         const found = res.data.find((p: any) => p._id === id);
-        if (found) setData(found);
+        if (found) {
+          console.log(`✅ Found prediction: ${found._id} created ${found.createdAt}`);
+          setData(found);
+        } else {
+          console.warn(`⚠️ Prediction ID not found in response: ${id}`);
+          console.log("Available predictions:", res.data.map((p: any) => `${p._id} (${p.createdAt})`));
+        }
       } catch (err) {
         console.error("RESULT LOAD ERROR:", err);
       }
