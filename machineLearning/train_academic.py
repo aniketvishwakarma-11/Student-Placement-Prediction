@@ -140,7 +140,7 @@ print("Mean ROC-AUC:", roc_scores.mean())
 # -------------------------
 model.fit(X, y)
 
-# # Save model
-joblib.dump(model, "models/academic_model.pkl")
+# # # Save model
+# joblib.dump(model, "models/academic_model.pkl")
 
 print("Academic model saved successfully.")

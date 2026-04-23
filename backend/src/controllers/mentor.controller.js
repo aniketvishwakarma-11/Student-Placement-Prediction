@@ -335,6 +335,7 @@ exports.getMentorDashboard = async (req, res) => {
           assignment.studentId.collegeEmail ||
           assignment.studentId.clerkUserId,
         email: assignment.studentId.email || assignment.studentId.collegeEmail || "N/A",
+        collegeEmail: assignment.studentId.collegeEmail || null,
         probability: latest?.probability ?? null,
         aptitudeScore: latest?.aptitudeScore ?? null,
         machineTestScore: latest?.machineTestScore ?? null,
