@@ -125,9 +125,7 @@ export default function MentorDashboard() {
                 <div>
                   <p className="text-lg font-semibold text-slate-900">{s.name}</p>
                   <p className="text-sm text-slate-500">{s.email}</p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {s.collegeEmail ? s.collegeEmail : `${s.email} (college email not provided)`}
-                  </p>
+                  <p className="text-xs text-slate-400 mt-1">ID: {s.clerkUserId}</p>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full md:w-auto">
