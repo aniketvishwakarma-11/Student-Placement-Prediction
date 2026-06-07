@@ -17,6 +17,22 @@ export function middleware(request: NextRequest) {
   const userRole = request.cookies.get('userRole')?.value;
   const pathname = request.nextUrl.pathname;
 
+  // 1. Session Password Check (Gate)
+  const isPasswordVerified = request.cookies.get('visitorSessionPasswordVerified')?.value === 'true';
+
+  if (pathname === '/visitor-password') {
+    // If visitor is already verified, do not let them access the password page; redirect home
+    if (isPasswordVerified) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    return NextResponse.next();
+  }
+
+  // Redirect to password page if visitor session is not verified
+  if (!isPasswordVerified) {
+    return NextResponse.redirect(new URL('/visitor-password', request.url));
+  }
+
   // If user is trying to access auth routes without token, allow access
   if (authRoutes.some(route => pathname.startsWith(route)) && !token) {
     return NextResponse.next();
