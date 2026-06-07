@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import PVPPImage from "../../components/images/images.jpg";
 
 export default function ContactPage() {
 
@@ -65,9 +66,9 @@ export default function ContactPage() {
                         <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
 
                             <img
-                                src="https://www.v1.pvppcoe.ac.in/wp-content/uploads/2022/12/VPP-COLLEGE-1.jpg"
-                                alt="PVPP College"
-                                className="max-h-[350px] w-auto object-contain mx-auto mt-6"
+                                src={PVPPImage.src}
+                                alt="PVPP College Campus"
+                                className="w-full max-h-[350px] object-cover rounded-t-2xl m-0"
                             />
 
                             <div className="p-8">
