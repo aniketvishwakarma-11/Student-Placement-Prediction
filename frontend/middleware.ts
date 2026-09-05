@@ -17,20 +17,31 @@ export function middleware(request: NextRequest) {
   const userRole = request.cookies.get('userRole')?.value;
   const pathname = request.nextUrl.pathname;
 
+  // =========================================================================
   // 1. Session Password Check (Gate)
-  const isPasswordVerified = request.cookies.get('visitorSessionPasswordVerified')?.value === 'true';
+  // Set ENABLE_VISITOR_GATE to true if you want to re-enable visitor password protection.
+  // Currently disabled (false) so visitors can browse freely.
+  // =========================================================================
+  const ENABLE_VISITOR_GATE = false;
 
-  if (pathname === '/visitor-password') {
-    // If visitor is already verified, do not let them access the password page; redirect home
-    if (isPasswordVerified) {
-      return NextResponse.redirect(new URL('/', request.url));
+  if (ENABLE_VISITOR_GATE) {
+    const isPasswordVerified = request.cookies.get('visitorSessionPasswordVerified')?.value === 'true';
+
+    if (pathname === '/visitor-password') {
+      // If visitor is already verified, do not let them access the password page; redirect home
+      if (isPasswordVerified) {
+        return NextResponse.redirect(new URL('/', request.url));
+      }
+      return NextResponse.next();
     }
-    return NextResponse.next();
-  }
 
-  // Redirect to password page if visitor session is not verified
-  if (!isPasswordVerified) {
-    return NextResponse.redirect(new URL('/visitor-password', request.url));
+    // Redirect to password page if visitor session is not verified
+    if (!isPasswordVerified) {
+      return NextResponse.redirect(new URL('/visitor-password', request.url));
+    }
+  } else if (pathname === '/visitor-password') {
+    // When visitor gate is disabled, redirect to home page
+    return NextResponse.redirect(new URL('/', request.url));
   }
 
   // If user is trying to access auth routes without token, allow access
